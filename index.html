@@ -3067,6 +3067,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   var sugCache = { kind: '', q: '', own: -1, who: '', items: [] };
   var sugTitleMap = null;
   var sugMerged = {}, sugMergedN = {};
+  var sugMute = 0;
 
   function sugNorm(s) {
     return (s || '').toLowerCase().replace(/[\s\u200c\u200d\.\-\u2019'"()]/g, '');
@@ -3078,11 +3079,14 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     return (s || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/[aeiou]/g, '');
   }
 
-  function sugParse(rows) {
+  /* a title row is title|author|romanised: the author sits in extra, so the
+     title box matches on the title itself and not on the author's name */
+  function sugParse(rows, skipExtraKey) {
     return (rows || []).map(function (row) {
       var p = String(row).split('|');
       var keys = [sugNorm(p[0])], looseSrc = '';
       for (var i = 1; i < p.length; i++) {
+        if (i === 1 && skipExtraKey) continue;
         String(p[i]).split(';').forEach(function (seg) {
           if (!seg) return;
           keys.push(sugNorm(seg));
@@ -3094,8 +3098,8 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     });
   }
 
-  function sugIndex(rows, authorMap) {
-    var parsed = sugParse(rows);
+  function sugIndex(rows, authorMap, skipExtraKey) {
+    var parsed = sugParse(rows, skipExtraKey);
     var keys = [];
     for (var i = 0; i < parsed.length; i++) {
       var it = parsed[i];
@@ -3125,7 +3129,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     SUG = {
       authors: authors,
       publishers: sugIndex(src.publishers),
-      titles: sugIndex(src.titles, byAuthor)
+      titles: sugIndex(src.titles, byAuthor, true)
     };
     return SUG;
   }
@@ -3246,27 +3250,50 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     return pre.concat(sub).slice(0, limit);
   }
 
+  /* his picked or fully typed author name, not a partial guess */
+  function sugAuthorExact(q) {
+    var nq = sugNorm(q);
+    if (!nq) return null;
+    var rows = sugIndexFor('authors').rows;
+    for (var i = 0; i < rows.length; i++) {
+      var keys = rows[i].keys;
+      for (var k = 0; k < keys.length; k++) {
+        if (keys[k] === nq) return rows[i];
+      }
+    }
+    return null;
+  }
+
+  /* a chosen author puts that author's books first, and the full title list
+     stays reachable after them, so the title box is never empty just because
+     the author has no titles in the dataset */
+  function sugTitles(q) {
+    var glob = sugMatch(sugIndexFor('titles'), q, 8);
+    var whoRaw = (($('#fAuthor') || {}).value || '').trim();
+    if (!whoRaw) return glob;
+    var hit = sugAuthorExact(whoRaw) || sugMatch(sugIndexFor('authors'), whoRaw, 1)[0];
+    if (!hit) return glob;
+    var mine = sugFilterList(titlesByAuthor()[sugNorm(hit.label)] || [], q, 8);
+    if (!mine.length) return glob;
+    var out = mine.slice(), seen = {};
+    for (var i = 0; i < out.length; i++) seen[sugNorm(out[i].label)] = 1;
+    for (var j = 0; j < glob.length && out.length < 8; j++) {
+      if (!seen[sugNorm(glob[j].label)]) { seen[sugNorm(glob[j].label)] = 1; out.push(glob[j]); }
+    }
+    return out;
+  }
+
   function sugRender(input, box, kind) {
     if (!input || !box) return;
+    if (sugMute) { box.hidden = true; box.innerHTML = ''; return; }
     var q = input.value.trim();
     if (!q) { box.hidden = true; box.innerHTML = ''; return; }
-    /* a chosen author scopes the title list: only that author's books show */
     var whoRaw = kind === 'titles' ? (($('#fAuthor') || {}).value || '').trim() : '';
     if (sugCache.kind === kind && sugCache.q === q && sugCache.own === S.books.length && sugCache.who === whoRaw) {
       paintSugItems(box, sugCache.items, input, kind);
       return;
     }
-    var items;
-    if (whoRaw) {
-      var hit = sugMatch(sugIndexFor('authors'), whoRaw, 1)[0];
-      if (hit) {
-        items = sugFilterList(titlesByAuthor()[sugNorm(hit.label)] || [], q, 8);
-      } else {
-        items = sugMatch(sugIndexFor('titles'), q, 8);
-      }
-    } else {
-      items = sugMatch(sugIndexFor(kind), q, 8);
-    }
+    var items = kind === 'titles' ? sugTitles(q) : sugMatch(sugIndexFor(kind), q, 8);
     sugCache = { kind: kind, q: q, own: S.books.length, who: whoRaw, items: items };
     paintSugItems(box, items, input, kind);
   }
@@ -3286,6 +3313,12 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   var sugWired = false;
   var SUG_FIELDS = { fTitle: ['#titleSugg', 'titles'], fAuthor: ['#authorSugg', 'authors'], fPublisher: ['#pubSugg', 'publishers'] };
 
+  function hideSug(except) {
+    $$('.sugg').forEach(function (b) {
+      if (b !== except) { b.hidden = true; b.innerHTML = ''; }
+    });
+  }
+
   function wireSug() {
     if (sugWired) return;
     sugWired = true;
@@ -3293,23 +3326,57 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       var t = e.target;
       if (!t || !t.id || !SUG_FIELDS[t.id]) return;
       var m = SUG_FIELDS[t.id];
+      hideSug($(m[0]));
       sugRender(t, $(m[0]), m[1]);
     }
     document.addEventListener('input', onEdit);
     document.addEventListener('focusin', onEdit);
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var t = e.target;
+      if (t && t.id && SUG_FIELDS[t.id]) hideSug(null);
+    });
     document.addEventListener('click', function (e) {
       var b = e.target && e.target.closest ? e.target.closest('[data-sug]') : null;
-      if (!b) return;
+      if (!b) {
+        /* tapping anywhere outside the open list closes it */
+        var inside = e.target && e.target.closest ? e.target.closest('.sugg') : null;
+        var ownField = e.target && e.target.id && SUG_FIELDS[e.target.id];
+        if (!inside && !ownField) hideSug(null);
+        return;
+      }
       var box = b.parentNode, input = null;
       if (box && box.id === 'titleSugg') input = $('#fTitle');
       else if (box && box.id === 'authorSugg') input = $('#fAuthor');
       else if (box && box.id === 'pubSugg') input = $('#fPublisher');
       if (!input) return;
-      input.value = b.getAttribute('data-sug');
+      var picked = b.getAttribute('data-sug') || '';
+      input.value = picked;
       box.hidden = true;
       box.innerHTML = '';
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      try { input.focus(); } catch (err) {}
+      /* picking a title fills the author while it is still empty, so the two
+         fields work in either order */
+      if (box && box.id === 'titleSugg' && picked) {
+        var af = $('#fAuthor');
+        if (af && !af.value.trim()) {
+          var rows = sugIndexFor('titles').rows, by = '';
+          for (var i = 0; i < rows.length; i++) {
+            if (sugNorm(rows[i].label) === sugNorm(picked) && rows[i].extra) { by = rows[i].extra; break; }
+          }
+          if (by) {
+            af.value = by;
+            af.classList.remove('bad');
+            sugMute = 1;
+            try { af.dispatchEvent(new Event('input', { bubbles: true })); } finally { sugMute = 0; }
+            hideSug(null);
+          }
+        }
+      }
+      sugMute = 1;
+      try {
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.focus();
+      } finally { sugMute = 0; }
     });
   }
 
