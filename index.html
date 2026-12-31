@@ -1223,6 +1223,51 @@ body[data-view="home"] .head-stats { display: none; }
 .row-links { display: flex; justify-content: flex-end; padding: 0 0 8px; }
 .btn.sm { padding: 6px 12px; font-size: 12px; border-radius: 10px; }
 
+/* ================= v7: compact numbers strip + suggestion lists ================= */
+.numbers, .numbers.small {
+  display: flex; gap: 8px; margin: 0;
+  position: fixed; left: 12px; right: 12px; bottom: 76px; z-index: 5;
+}
+.numbers[hidden] { display: none !important; }
+.num {
+  flex: 1 1 0; min-width: 0; padding: 9px 8px 8px; border-radius: 15px;
+  align-items: center; text-align: center; gap: 1px;
+  background: rgba(14, 7, 26, .52); border: 1px solid rgba(216, 180, 254, .18);
+  backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px);
+}
+.num b { font-size: 20px; }
+.num span { font-size: 9.5px; letter-spacing: .01em; white-space: nowrap; }
+.numbers.small .num { padding: 8px 6px 7px; border-radius: 14px; }
+.numbers.small .num b { font-size: 18px; }
+
+/* tap-to-fill suggestions under the Add fields */
+.sugg { display: flex; flex-direction: column; gap: 4px; margin-top: 7px; }
+.sugg[hidden] { display: none !important; }
+.sugg button {
+  text-align: left; padding: 8px 11px; border-radius: 11px; font: inherit; font-size: 13.5px;
+  border: 1px solid rgba(216, 180, 254, .16); background: rgba(18, 9, 34, .62);
+  color: #ede9fe; backdrop-filter: blur(6px);
+}
+.sugg button:active { background: rgba(60, 25, 110, .7); }
+.sugg button small { color: #a78bfa; margin-left: 7px; font-size: 11.5px; }
+
+/* ================= v8: bright artwork, local treatments only ================= */
+.art-layer .photo { filter: brightness(1.18) saturate(1.13) contrast(1.02); }
+.art-layer .grade { opacity: .5; background: linear-gradient(165deg, rgba(168, 85, 247, .10), rgba(217, 70, 239, .04) 55%, rgba(10, 4, 22, .10)); }
+/* no full-screen wash: only the slim bar and the tab bar get a gradient behind them */
+.bg-scrim {
+  background:
+    linear-gradient(180deg, rgba(7, 3, 16, .58) 0, rgba(7, 3, 16, .22) 62px, rgba(7, 3, 16, 0) 120px),
+    linear-gradient(0deg, rgba(6, 2, 14, .66) 0, rgba(6, 2, 14, .30) 70px, rgba(6, 2, 14, 0) 150px);
+  background-repeat: no-repeat;
+}
+.bg-tint { background-color: transparent; }
+/* lighter glass so the picture shows through the rows and the numbers */
+.book, .card, .stat { background: rgba(26, 12, 48, .44); }
+.num { background: rgba(24, 11, 44, .46); }
+.book:active { background: rgba(44, 20, 76, .58); }
+.app-head { background: linear-gradient(180deg, rgba(9, 4, 20, .72), rgba(9, 4, 20, .18) 62%, rgba(9, 4, 20, 0)); }
+
 </style>
 </head>
 <body data-view="home">
@@ -1314,11 +1359,13 @@ body[data-view="home"] .head-stats { display: none; }
       <form id="bookForm" autocomplete="off">
         <div class="field">
           <label for="fTitle">Book title <span style="color:#d32f2f">*</span></label>
-          <input id="fTitle" name="title" type="text" placeholder="e.g. Pather Panchali" enterkeyhint="next">
+          <input id="fTitle" name="title" type="text" placeholder="e.g. Pather Panchali" enterkeyhint="next" autocomplete="off">
+          <div class="sugg" id="titleSugg" hidden></div>
         </div>
         <div class="field">
           <label for="fAuthor">Author <span style="color:#d32f2f">*</span></label>
-          <input id="fAuthor" name="author" type="text" placeholder="e.g. Bibhutibhushan Bandyopadhyay" list="dlAuthor" enterkeyhint="next">
+          <input id="fAuthor" name="author" type="text" placeholder="e.g. Bibhutibhushan Bandyopadhyay" list="dlAuthor" enterkeyhint="next" autocomplete="off">
+          <div class="sugg" id="authorSugg" hidden></div>
           <datalist id="dlAuthor"></datalist>
         </div>
 
@@ -1330,7 +1377,8 @@ body[data-view="home"] .head-stats { display: none; }
 
         <div class="field">
           <label for="fPublisher">Publisher <span class="opt">(optional)</span></label>
-          <input id="fPublisher" name="publisher" type="text" placeholder="e.g. Ananda Publishers" list="dlPublisher" enterkeyhint="next">
+          <input id="fPublisher" name="publisher" type="text" placeholder="e.g. Ananda Publishers" list="dlPublisher" enterkeyhint="next" autocomplete="off">
+          <div class="sugg" id="pubSugg" hidden></div>
           <datalist id="dlPublisher"></datalist>
         </div>
 
@@ -1566,6 +1614,11 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
   <div class="form-actions" id="sheetActions"></div>
 </div>
 
+<script>
+/* Curated Bengali authors, publishers and titles; merged at runtime with his own entries. */
+window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাকুর|rabindranath tagore|rabindranath|rabi|tagore","বঙ্কিমচন্দ্র চট্টোপাধ্যায়|bankimchandra chattopadhyay|bankim|bankim chandra","শরৎচন্দ্র চট্টোপাধ্যায়|sarat chandra chattopadhyay|sharatchandra|sarat chandra|sarat","মধুসূদন দত্ত|madhusudan dutt|michael madhusudan|madhusudan","ঈশ্বরচন্দ্র বিদ্যাসাগর|ishwar chandra vidyasagar|ishwarchandra|vidyasagar","রামমোহন রায়|rammohan roy|ram mohan|raja rammohan","হেমচন্দ্র বন্দ্যোপাধ্যায়|hemchandra bandyopadhyay|hem chandra","নবীনচন্দ্র সেন|nabinchandra sen|nabin chandra","রঙ্গলাল বন্দ্যোপাধ্যায়|rangalal bandyopadhyay|rangalal","প্যারীচাঁদ মিত্র|pyarichand mitra|pyari chand mitra|tekchand","কালীপ্রসন্ন সিংহ|kaliprasanna singha|kaliprasanna","দীনবন্ধু মিত্র|dinabandhu mitra|dinabandhu","গিরিশচন্দ্র ঘোষ|girish chandra ghosh|girishchandra|girish","অমৃতলাল বসু|amritalal basu|amritalal","দ্বিজেন্দ্রলাল রায়|dwijendralal ray|dwijendralal|dwijendra","রজনীকান্ত সেন|rajani kanta sen|rajanikanta","অতুলপ্রসাদ সেন|atulprasad sen|atul prasad","মুকুন্দরাম চক্রবর্তী|mukundaram chakraborty|mukundaram","ভারতচন্দ্র রায়গুণাকর|bharatchandra ray|bharatchandra","কৃত্তিবাস ওঝা|krittibas ojha|krittibas","কাশীরাম দাস|kashiram das|kashiram","বিজয় গুপ্ত|bijoy gupta|bijay gupta","চণ্ডীদাস|chandidas|chandidasa","বিদ্যাপতি|vidyapati|biddapoti","জ্ঞানদাস|gyandas|jnandas","গোবিন্দদাস|gobindadas|govindadas","বিভূতিভূষণ বন্দ্যোপাধ্যায়|bibhutibhushan bandyopadhyay|bibhutibhusan|bibhuti bhushan|bibhuti","তারাশঙ্কর বন্দ্যোপাধ্যায়|tarashankar bandyopadhyay|tarashankar|tarashankar bandopadhyay","মানিক বন্দ্যোপাধ্যায়|manik bandyopadhyay|manik bandopadhyay|manik","বুদ্ধদেব বসু|buddhadeb basu|buddhadeva bosu|buddhadeb","জীবনানন্দ দাশ|jibanananda das|jibananda das|jibanananda","সুকান্ত ভট্টাচার্য|sukanta bhattacharya|sukanta bhattacharjee|sukanta","সুভাষ মুখোপাধ্যায়|subhash mukhopadhyay|subhas mukhopadhyay|subhash","শক্তি চট্টোপাধ্যায়|shakti chattopadhyay|sakti chattopadhyay|shakti","সুনীল গঙ্গোপাধ্যায়|sunil gangopadhyay|sunil ganguly|sunil","শঙ্খ ঘোষ|shankha ghosh|sankha ghosh|shankha","উৎপল কুমার বসু|utpal kumar basu|utpal kumar","অলোকরঞ্জন দাশগুপ্ত|alokeranjan dasgupta|alokranjan dasgupta","জয় গোস্বামী|joy goswami|jay goswami|joy","সমর সেন|samar sen|samar","বিষ্ণু দে|bishnu dey|bishnu de","অমিয় চক্রবর্তী|amiya chakraborty|amiya chakravarty","বীরেন্দ্র চট্টোপাধ্যায়|birendra chattopadhyay|birendra","তুষার রায়|tushar roy|tusar ray","প্রেমেন্দ্র মিত্র|premendra mitra|premendra","সমরেশ বসু|samaresh basu|kalkut|samaresh","শীর্ষেন্দু মুখোপাধ্যায়|shirshendu mukhopadhyay|sirshendu|shirshendu","সমরেশ মজুমদার|samaresh majumdar|samaresh majumder","সত্যজিৎ রায়|satyajit ray|satyajit|satyajit roy","লীলা মজুমদার|leela majumdar|lila majumdar|leela","সুকুমার রায়|sukumar ray|sukumar roy|sukumar","উপেন্দ্রকিশোর রায়চৌধুরী|upendrakishore ray chowdhury|upendra kishore|upendrakishore","সিবলীল চট্টোপাধ্যায়|sibaji chattopadhyay|sibaji","বাণী বসু|bani basu|bani","নবনীতা দেব সেন|nabaneeta dev sen|nabanita deb sen|nabaneeta","মহাশ্বেতা দেবী|mahasweta devi|mahashweta devi|mahasweta","অশাপূর্ণা দেবী|ashapurna devi|asapurna devi|ashapurna","প্রতিভা বসু|pratibha basu|protibha basu","সুচিত্রা ভট্টাচার্য|suchitra bhattacharya|suchitra bhattacharjee|suchitra","সেলিনা হোসেন|selina hossain|selina hosen","হুমায়ূন আহমেদ|humayun ahmed|humayun ahamed|himu","মুহম্মদ জাফর ইকবাল|muhammad zafar iqbal|jafar iqbal|zafar iqbal","ইমদাদুল হক মিলন|imdadul haq milon|imdadul haque milon|imdadul haq","আনিসুল হক|anisul hoque|anisul haq|anisul","জহির রায়হান|zahir raihan|jahir raihan","শওকত ওসমান|shawkat osman|shaukat osman","সৈয়দ ওয়ালীউল্লাহ|syed waliullah|sayed waliullah","আখতারুজ্জামান ইলিয়াস|akhtaruzzaman elias|akhtaruzzaman ilias","হাসান আজিজুল হক|hasan azizul haque|hasan azizul haq","শাহাদুজ্জামান|shahaduzzaman|shahadujjaman","মাহমুদুল হক|mahmudul haque|mahmudul haq","বিমল মিত্র|bimal mitra|bimal","অচিন্ত্যকুমার সেনগুপ্ত|achintya kumar sengupta|achintyakumar|achintya","নরেন্দ্রনাথ মিত্র|narendranath mitra|narendra nath mitra","সৈয়দ মুজতবা আলী|syed mujtaba ali|mujtaba ali","আবুল মনসুর আহমেদ|abul mansur ahmed|abul mansur","কাজী নজরুল ইসলাম|kazı nazrul islam|nazrul|nazrul islam","জসীমউদ্দীন|jasimuddin|jasim uddin|jasim","রমেশচন্দ্র মজুমদার|ramesh chandra majumdar|rc majumdar","নীহাররঞ্জন রায়|nihar ranjan ray|niharanjan ray","অমর্ত্য সেন|amartya sen|amartya","প্রমথ চৌধুরী|pramatha chowdhury|pramatha chaudhuri|birbal","রামেন্দ্রসুন্দর ত্রিবেদী|ramendra sundar trivedi|ramendra","বিনয় ঘোষ|binoy ghosh|binay ghosh","শিবনাথ শাস্ত্রী|shibnath shastri|sibnath sastri","ব্রজেন্দ্রনাথ শীল|brajendra nath seal|brajendranath","তারাপদ রায়|tarapada roy|tarapada ray","অরুণ মিত্র|arun mitra|arun","ভবানীপ্রসাদ মজুমদার|bhabani prasad majumdar|bhabani prasad","শংকর|shankar|sankar","গজেন্দ্রকুমার মিত্র|gajendra kumar mitra|gajendrakumar","নারায়ণ গঙ্গোপাধ্যায়|narayan gangopadhyay|narayan ganguly","নৃপেন্দ্রকৃষ্ণ চট্টোপাধ্যায়|nripendra krishna chattopadhyay|nripendra","সৈয়দ শামসুল হক|syed shamsul haque|shamsul haque","নির্মলেন্দু গুণ|nirmalendu goon|nirmalendu","শক্তি চট্টোপাধ্যায় (কবি)|shakti chattopadhyay poet|shakti chattopadhyay","সুধীন্দ্রনাথ দত্ত|sudhindranath datta|sudhindranath","বিষ্ণুপ্রসাদ রাভা|bishnu prasad rabha|bishnuprasad","প্রেমাঙ্কুর আতর্থী|premankur atarthi|premankur","অন্নদাশঙ্কর রায়|annada shankar ray|annadashankar|annada shankar","কাজল বন্দ্যোপাধ্যায়|kajal bandyopadhyay|kajal","সুধীর কাকার|sudhir kakar|sudhir","শ্রীপান্থ|sripantho|sripantha","অমলেন্দু বন্দ্যোপাধ্যায়|amalendu bandyopadhyay|amalendu","দেবেশ রায়|debesh roy|debesh ray","রমাপদ চৌধুরী|ramapada chowdhury|ramapada chaudhuri","সুবোধ ঘোষ|subodh ghosh|subodh","জ্যোতিরিন্দ্র নন্দী|jyotirindra nandi|jyotirindra","সন্তোষ কুমার ঘোষ|santosh kumar ghosh|santosh kumar","তরুণ সান্যাল|tarun sanyal|tarun sannyal","শংকর ভট্টাচার্য|shankar bhattacharya|sankar bhattacharya","পূর্ণেন্দু পত্রী|purnendu patri|purnendu","অনুপম মুখোপাধ্যায়|anupam mukhopadhyay|anupam","অভিজিৎ সেন|abhijit sen|abhijit","মতি নন্দী|mati nandi|motilal nandi","সৈয়দ কাদেরী|syed qadri|kaderi","শ্রীকুমার ভট্টাচার্য|srikumar bhattacharya|srikumar","নারায়ণ সান্যাল|narayan sanyal|narayan sannyal","শেখ হাসিনা|sheikh hasina|hasina","মুশতাক আহমেদ|mushtaq ahmed|mustaque","আবদুল্লাহ আবু সায়ীদ|abdullah abu sayeed|abu sayeed","মুহম্মদ হাবিবুল্লাহ|muhammad habibullah|habibullah","সিরাজুল ইসলাম চৌধুরী|sirajul islam chowdhury|sirajul islam","আনোয়ার পাশা|anwar pasha|anwar","মাহবুব তালুকদার|mahbub talukdar|mahbub","মুস্তফা মনোয়ার|mustafa monwar|mostafa monwar","মুনতাসীর মামুন|muntasir mamun|muntasir","আফসান চৌধুরী|afsan chowdhury|afsan","শাহরিয়ার কবির|shahriar kabir|shahriar","মুজতবা আহমেদ|mujtaba ahmed|mujtaba","আবু রুশদ|abu rushd|abu rushd","মাহমুদা খাতুন সিদ্দিকা|mahmuda khatun siddika|mahmuda","সুফিয়া কামাল|sufia kamal|sufiya kamal","বেগম রোকেয়া|begum rokeya|rokeya|rokeya sakhawat","নওয়াব ফয়জুন্নেসা|nawab faizunnesa|faizunnesa","প্রিয়ম্বদা দেবী|priyambada devi|priyambada","ইন্দ্রাণী মুখোপাধ্যায়|indrani mukhopadhyay|indrani","সঞ্জীব চট্টোপাধ্যায়|sanjeeb chattopadhyay|sanjib chattopadhyay","শীর্ষেন্দু মুখোপাধ্যায় (শিশু)|shirshendu mukherjee children|sirshendu children","অভীক মুখোপাধ্যায়|abhik mukhopadhyay|abhik","সুদর্শন চক্রবর্তী|sudarshan chakraborty|sudarshan","গৌতম ভট্টাচার্য|gautam bhattacharya|goutam bhattacharya","অমিয়ভূষণ মজুমদার|amiya bhushan majumdar|amiyabhushan","জগদীশ গুপ্ত|jagadish gupta|jogesh gupta","ভবানী সেন|bhabani sen|bhavani sen","নবারুণ ভট্টাচার্য|nabarun bhattacharya|nabarun","সুধীর চক্রবর্তী|sudhir chakraborty|sudhir chakravarty","শঙ্খদীপ|shankhadeep|sankhadeep","তন্ময় ভট্টাচার্য|tanmoy bhattacharya|tanmay","অমিতাভ ঘোষ|amitav ghosh|amitabh ghosh","সৈয়দ মোস্তফা কামাল|syed mustafa kamal|mustafa kamal","দেবীপ্রসাদ চট্টোপাধ্যায়|debiprasad chattopadhyay|debiprasad","সুকুমার সেনগুপ্ত|sukumar sengupta|sukumar sen gupta","অরবিন্দ ঘোষ|arobinda ghosh|sri aurobindo|aurobindo","সত্যেন্দ্রনাথ দত্ত|satyendranath dutta|satyendranath","অক্ষয়কুমার দত্ত|akshay kumar datta|akshaykumar","শরচ্চন্দ্র (গল্প)|sarat chandra stories|sharatchandra galpa","সৈয়দ ইশতিয়াক|syed ishtiaque|ishtiaque","আহমদ ছফা|ahmed sofa|ahmad sofa","শামসুর রাহমান|shamsur rahman|shamsur","আল মাহমুদ|al mahmud|almahmud","সৈয়দ আলী আহসান|syed ali ahsan|ali ahsan","মুহম্মদ নুরুল হুদা|muhammad nurul huda|nurul huda","হেলাল হাফিজ|helal hafeez|helal hafiz","রফিক আজাদ|rafiq azad|rafique azad","মহাদেব সাহা|mahadev saha|mahadeb saha","নির্মলেন্দু গুণ (কবি)|nirmalendu goon poet","বুদ্ধদেব দাশগুপ্ত|buddhadeb dasgupta|buddhadev dasgupta","তসলিমা নাসরিন|taslima nasrin|taslima nasreen","ইমরান হোসেন|imran hossain|imran","আনোয়ারা সৈয়দ হক|anwara syed haq|anwara","সেলিনা হোসেন (গল্প)|selina hossain stories","শাহনাজ মুন্নী|shahnaz munni|shahnaz","রিজিয়া রহমান|raziya rahman|rijia rahman","নাসরীন জাহান|nasreen jahan|nasrin jahan","ইশতিয়াক আহমেদ|ishtiaq ahmed|ishtiaque ahmed","কাজী আনোয়ার হোসেন|kazi anwar hossain|kazi anwar","সৈয়দ শামসুল হক (নাটক)|syed shamsul haque plays","মমতাজউদ্দীন আহমদ|mamtazuddin ahmed|momtazuddin","সেলিম আল দীন|selim al deen|selim al din","আব্দুল্লাহ আল মামুন|abdullah al mamun|mamun","জিয়া হায়দার|zia hyder|ziya haider","নীলিমা ইব্রাহিম|nilima ibrahim|nilima","হুমায়ুন আজাদ|humayun azad|humayun ajad","আবুল হাসান|abul hasan|abul","অদ্বৈত মল্লবর্মণ|adwaita mallabarman|adwaita","বিভূতিভূষণ মুখোপাধ্যায়|bibhutibhushan mukhopadhyay|bibhuti mukherjee","অচ্যুতানন্দ দাশ|achyutananda das|achyuta","জ্যোতিপ্রকাশ দত্ত|jyotiprakash dutta|jyoti prakash","সুবিমল বসাক|subimal basak|subimal","উদয়ন বন্দ্যোপাধ্যায়|udayan bandyopadhyay|udayan","সুদীপ চক্রবর্তী|sudip chakraborty|sudeep chakrabarty","রামকুমার মুখোপাধ্যায়|ramkumar mukhopadhyay|ramkumar","বিশ্বজিৎ দাশ|biswajit das|biswajit","বরুণ মুখোপাধ্যায়|barun mukhopadhyay|barun","অমর মিত্র|amar mitra|amarendra mitra","অভয় কুমার দত্ত|abhaoy kumar datta|abhay kumar","নলিনী বেরা|nalini bera|nalini","শক্তি মুখোপাধ্যায়|shakti mukhopadhyay|sakti mukherjee","মতি নন্দী (শিশু)|mati nandi children","বাণী রায়|bani roy|bani ray","সুমন্ত সেন|sumanta sen|sumanto","সৌরভ মুখোপাধ্যায়|saurav mukhopadhyay|sourav","দীপক চৌধুরী|dipak chowdhury|deepak chaudhury","শ্যামল গঙ্গোপাধ্যায়|shyamal gangopadhyay|samal ganguly","বরেন গঙ্গোপাধ্যায়|baren gangopadhyay|barun ganguly","সনৎ দত্ত|sanat dutta|sanat","রবিশঙ্কর বল|rabishankar bal|ravi shankar bal","তপোধীর ভট্টাচার্য|tapodhir bhattacharya|tapodhir","সুমন রায়|suman roy|suman ray","শান্তনু বন্দ্যোপাধ্যায়|shantanu bandyopadhyay|santanu","কমলকুমার মজুমদার|kamalkumar majumdar|kamal kumar","শান্তিপ্রিয় বসু|shantipriya basu|santipriya basu","অরিন্দম চক্রবর্তী|arindam chakraborty|arindam","অনিমেষ চক্রবর্তী|animesh chakraborty|animesh","দেবাশিস সেন|debasish sen|debasis sen","অরুণাভ মিশ্র|arunava misra|arunabha mishra","পার্থ বসু|partha basu|partha","সৌমিত্র চট্টোপাধ্যায়|soumitra chattopadhyay|soumitra","শঙ্খ ঘোষ (কবি)|shankha ghosh poet","শ্রীজাত|srijato|sreejato","সুজিত দত্ত|sujit dutta|sujit","অনির্বাণ ভট্টাচার্য|anirban bhattacharya|anirban","সুদেষ্ণা চক্রবর্তী|sudesna chakraborty|sudeshna","জয়ন্ত গঙ্গোপাধ্যায়|jayanta gangopadhyay|joyanta","অরুণাভ সরকার|arunava sarkar|arunabha sarkar","শুভঙ্কর দাস|shubhankar das|subhankar das","প্রণবেশ সেন|pranabesh sen|pronabesh","সতীনাথ ভাদুড়ী|satinath bhaduri|satinath","অনুপম সেন|anupam sen|anupam","অমর্ত্য চক্রবর্তী|amartya chakraborty|amartya ch","সুধীর কুমার দাশ|sudhir kumar das|sudhir das","অরবিন্দ মুখোপাধ্যায়|arobinda mukhopadhyay|aravinda","কমলেশ সেন|kamalesh sen|kamlesh sen","পূর্ণেন্দুশেখর|purnendusekhar|purnendu sekhar","জগদীশ ভট্টাচার্য|jagadish bhattacharya|jagadish","নৃসিংহপ্রসাদ ভাদুড়ী|nrisingha prasad bhaduri|nrisimha","সুনীতিকুমার চট্টোপাধ্যায়|sunitikumar chattopadhyay|sunitikumar","সুকুমারী ভট্টাচার্য|sukumari bhattacharya|sukumari","ড. মুহম্মদ শহীদুল্লাহ|muhammad shahidullah|shahidullah","আহমদ শরীফ|ahmed sharif|ahmad sharif","সৈয়দ আকরম হোসেন|syed akram hossain|akram hossain","কাজী মোতাহার হোসেন|kazi motahar hossain|motahar hossain"],"publishers":["আনন্দ পাবলিশার্স|ananda publishers|ananda","বিশ্বভারতী|visva bharati|biswabharati","দে'জ পাবলিশিং|deys publishing","পত্রলেখা|patralekha","দীপ প্রকাশন|deep prakashan","মিত্র ও ঘোষ|mitra and ghosh","সাহিত্য সংসদ|sahitya sansad","নবপত্র|nabapatra","দিব্য প্রকাশ|divya prakash","জনপ্রিয়|janapriya","অভিজ্ঞান|abhijan","সিগনেট প্রেস|signet press","মণ্ডল বুক হাউস|mandal book house","জ্ঞান প্রকাশন|gyan prakashan","প্রগতি|pragati","প্রমা|prama","ইন্দ্রাণী|indrani","সাহিত্যম|sahityam","দত্ত চৌধুরী|dutta chowdhury","উৎস প্রকাশন|utsho prokashon","কথাপ্রকাশ|kathaprokash","প্রথমা|prothoma","সময়|samay","মাওলা ব্রাদার্স|mawla brothers","দিব্যপ্রকাশ|divyaprakash","অনন্যা|ananya","অন্যপ্রকাশ|anyaprokash","আগামী প্রকাশনী|agamee prakashani","ইউপিএল|upl","পেঙ্গুইন|penguin","হার্পারকলিন্স|harpercollins|harper","অক্সফোর্ড|oxford university press|oup","রূপা|rupa publications|rupa","স্পিকিং টাইগার|speaking tiger","প্যান ম্যাকমিলান|pan macmillan","ব্লুমসবেরি|bloomsbury","সঙ্গীত|sangeet","প্রতিভাস|protibhas","করুণা প্রকাশনী|karuna prokashani","গ্রন্থমেলা|granthomela","নবযুগ|nabajug","স্বস্তি|swasti","পুস্তক বিপণি|pustak bipani","অক্ষর|akshar","বাণীশিল্প|banishilpa","দীপায়ন|deepayan"],"titles":["পথের পাঁচালী|বিভূতিভূষণ বন্দ্যোপাধ্যায়|pather panchali","অপরাজিত|বিভূতিভূষণ বন্দ্যোপাধ্যায়|aparajito","আরণ্যক|বিভূতিভূষণ বন্দ্যোপাধ্যায়|aranyak","আদর্শ হিন্দু হোটেল|বিভূতিভূষণ বন্দ্যোপাধ্যায়|adarsha hindu hotel","ইছামতী|বিভূতিভূষণ বন্দ্যোপাধ্যায়|ichhamati","দৃষ্টিপ্রদীপ|বিভূতিভূষণ বন্দ্যোপাধ্যায়|dristipradip","চাঁদের পাহাড়|বিভূতিভূষণ বন্দ্যোপাধ্যায়|chander pahar","হীরা মানিক জ্বলে|বিভূতিভূষণ বন্দ্যোপাধ্যায়|hira manik jwale","গোরা|রবীন্দ্রনাথ ঠাকুর|gora","ঘরে বাইরে|রবীন্দ্রনাথ ঠাকুর|ghare baire","শেষের কবিতা|রবীন্দ্রনাথ ঠাকুর|shesher kabita","চোখের বালি|রবীন্দ্রনাথ ঠাকুর|chokher bali","নৌকাডুবি|রবীন্দ্রনাথ ঠাকুর|noukadubi","যোগাযোগ|রবীন্দ্রনাথ ঠাকুর|jogajog","দুই বোন|রবীন্দ্রনাথ ঠাকুর|dui bon","মালঞ্চ|রবীন্দ্রনাথ ঠাকুর|malancha","চার অধ্যায়|রবীন্দ্রনাথ ঠাকুর|char adhyay","চতুরঙ্গ|রবীন্দ্রনাথ ঠাকুর|chaturanga","গীতাঞ্জলি|রবীন্দ্রনাথ ঠাকুর|gitanjali","বলাকা|রবীন্দ্রনাথ ঠাকুর|balaka","সোনার তরী|রবীন্দ্রনাথ ঠাকুর|sonar tori","মানসী|রবীন্দ্রনাথ ঠাকুর|manasi","পুনশ্চ|রবীন্দ্রনাথ ঠাকুর|punascha","শেষ লেখা|রবীন্দ্রনাথ ঠাকুর|shesh lekha","রক্তকরবী|রবীন্দ্রনাথ ঠাকুর|rakta karabi","অচলায়তন|রবীন্দ্রনাথ ঠাকুর|achalyatan","মুক্তধারা|রবীন্দ্রনাথ ঠাকুর|muktadhara","ডাকঘর|রবীন্দ্রনাথ ঠাকুর|dak ghar","বিসর্জন|রবীন্দ্রনাথ ঠাকুর|bisarjan","রাজা|রবীন্দ্রনাথ ঠাকুর|raja","তাসের দেশ|রবীন্দ্রনাথ ঠাকুর|taser desh","দেবদাস|শরৎচন্দ্র চট্টোপাধ্যায়|devdas","পরিণীতা|শরৎচন্দ্র চট্টোপাধ্যায়|parineeta","বিষবৃক্ষ|শরৎচন্দ্র চট্টোপাধ্যায়|bishabriksha","বড়দিদি|শরৎচন্দ্র চট্টোপাধ্যায়|bardidi","মেজদিদি|শরৎচন্দ্র চট্টোপাধ্যায়|mejdidi","নিষ্কৃতি|শরৎচন্দ্র চট্টোপাধ্যায়|nishkriti","গৃহদাহ|শরৎচন্দ্র চট্টোপাধ্যায়|grihadaha","চরিত্রহীন|শরৎচন্দ্র চট্টোপাধ্যায়|charitrahin","শ্রীকান্ত|শরৎচন্দ্র চট্টোপাধ্যায়|srikanta","দত্তা|শরৎচন্দ্র চট্টোপাধ্যায়|datta","পল্লীসমাজ|শরৎচন্দ্র চট্টোপাধ্যায়|pallisamaj","পথের দাবী|শরৎচন্দ্র চট্টোপাধ্যায়|pather dabi","শেষ প্রশ্ন|শরৎচন্দ্র চট্টোপাধ্যায়|shesh prashna","কপালকুণ্ডলা|বঙ্কিমচন্দ্র চট্টোপাধ্যায়|kapalkundala","দুর্গেশনন্দিনী|বঙ্কিমচন্দ্র চট্টোপাধ্যায়|durgeshnandini","আনন্দমঠ|বঙ্কিমচন্দ্র চট্টোপাধ্যায়|anandamath","দেবী চৌধুরানী|বঙ্কিমচন্দ্র চট্টোপাধ্যায়|debi chaudhurani","মৃণালিনী|বঙ্কিমচন্দ্র চট্টোপাধ্যায়|mrinalini","চন্দ্রশেখর|বঙ্কিমচন্দ্র চট্টোপাধ্যায়|chandrashekhar","কৃষ্ণকান্তের উইল|বঙ্কিমচন্দ্র চট্টোপাধ্যায়|krishnakanter will","রাজসিংহ|বঙ্কিমচন্দ্র চট্টোপাধ্যায়|rajsingha","সীতারাম|বঙ্কিমচন্দ্র চট্টোপাধ্যায়|sitaram","হাঁসুলী বাঁকের উপকথা|তারাশঙ্কর বন্দ্যোপাধ্যায়|hasuli banker upakatha","কালিন্দী|তারাশঙ্কর বন্দ্যোপাধ্যায়|kalindi","কবি|তারাশঙ্কর বন্দ্যোপাধ্যায়|kabi","নাগরিক|তারাশঙ্কর বন্দ্যোপাধ্যায়|nagarik","আরোগ্য নিকেতন|তারাশঙ্কর বন্দ্যোপাধ্যায়|arogya niketan","প্রথম প্রতিশ্রুতি|তারাশঙ্কর বন্দ্যোপাধ্যায়|pratham pratishruti","গণদেবতা|তারাশঙ্কর বন্দ্যোপাধ্যায়|ganadebata","পুতুলনাচের ইতিকথা|মানিক বন্দ্যোপাধ্যায়|putulnacher itikatha","পদ্মা নদীর মাঝি|মানিক বন্দ্যোপাধ্যায়|padma nadir majhi","দিবারাত্রির কাব্য|মানিক বন্দ্যোপাধ্যায়|dibaratrir kabya","চিহ্ন|মানিক বন্দ্যোপাধ্যায়|chihna","প্রতিবিম্ব|মানিক বন্দ্যোপাধ্যায়|pratibimba","হেমন্তের অরণ্যে আমি পোস্টম্যান|শীর্ষেন্দু মুখোপাধ্যায়|hemanta ranya ami postman","মানবজমিন|শীর্ষেন্দু মুখোপাধ্যায়|manabjamin","পাথর প্রভু|শীর্ষেন্দু মুখোপাধ্যায়|pathar prabhu","ভুতের ছেলা|শীর্ষেন্দু মুখোপাধ্যায়|bhuter chhela","দিনু কাকা|শীর্ষেন্দু মুখোপাধ্যায়|dinu kaka","সেই সময়|সুনীল গঙ্গোপাধ্যায়|sei samay","প্রথম আলো|সুনীল গঙ্গোপাধ্যায়|pratham alo","পূর্ব পশ্চিম|সুনীল গঙ্গোপাধ্যায়|purba paschim","প্রতিদ্বন্দ্বী|সুনীল গঙ্গোপাধ্যায়|pratidwandi","অরণ্যের দিনরাত্রি|সুনীল গঙ্গোপাধ্যায়|aranyer dinratri","মধ্যাহ্ন|হুমায়ূন আহমেদ|madhyahna","জোছনা ও জননীর গল্প|হুমায়ূন আহমেদ|jochhna o jananir galpa","শঙ্খনীল কারাগার|হুমায়ূন আহমেদ|shonkhonil karagar","দিব্যভূমি|হুমায়ূন আহমেদ|dibyabhumi","নন্দিত নরকে|হুমায়ূন আহমেদ|nondito noroke","লালসালু|সৈয়দ ওয়ালীউল্লাহ|lalsalu","চাঁদের অমাবস্যা|সৈয়দ ওয়ালীউল্লাহ|chander amabashya","খোয়াবনামা|আখতারুজ্জামান ইলিয়াস|khoabnama","হাজার চুরাশির মা|মহাশ্বেতা দেবী|hazar churashir maa","অরণ্যের অধিকার|মহাশ্বেতা দেবী|aranyer adhikar","বনলতা সেন|জীবনানন্দ দাশ|banalata sen","রূপসী বাংলা|জীবনানন্দ দাশ|rupasi bangla","ঝরা পালক|জীবনানন্দ দাশ|jhora palok","অগ্নিবীণা|কাজী নজরুল ইসলাম|agnibina","বিষের বাঁশি|কাজী নজরুল ইসলাম|bisher bashi","সাম্যবাদী|কাজী নজরুল ইসলাম|samyabadi","দোলনচাঁপা|কাজী নজরুল ইসলাম|dolonchapa","ছায়ানট|কাজী নজরুল ইসলাম|chayanat","বাবরের প্রার্থনা|শঙ্খ ঘোষ|babarer prarthana","সাহেব বিবি গোলাম|বিমল মিত্র|saheb bibi golam","বেগম মেরি বিশ্বাস|বিমল মিত্র|begum mary biswas","আমি অনিকেত|নবনীতা দেব সেন|ami aniket","দহন|সুচিত্রা ভট্টাচার্য|dahan","কাঁচের দেওয়াল|সুচিত্রা ভট্টাচার্য|kancher dewal","অভক চন্দ্র|সুকুমার রায়|abhak chandra","হযবরল|সুকুমার রায়|hajabarala","খাই খাই|সুকুমার রায়|khai khai","বাদশাহী আংটি|সত্যজিৎ রায়|badshahi angti","জয়বাবা ফেলুনাথ|সত্যজিৎ রায়|joy baba felunath","গোয়েন্দা গোগোল|সত্যজিৎ রায়|goyenda gogol","প্রফেসর শঙ্কু|সত্যজিৎ রায়|professor shonku","সোনার কেল্লা|সত্যজিৎ রায়|sonar kella","অন্য আলো|সৈয়দ শামসুল হক|anya alo","তিতাস একটি নদীর নাম|অদ্বৈত মল্লবর্মণ|titas ekti nadir nam","মিসির আলি|হুমায়ূন আহমেদ|misir ali","শঙ্কু সমগ্র|সত্যজিৎ রায়|shonku samagra"]};
+
+</script>
 <script>
 /* ===== Boighor core: storage, normalisation, search, render ===== */
 (function () {
@@ -2953,11 +3006,114 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     if (ui.view === 'backup') renderBackup();
   }
 
+
+  /* ---------------- suggestions: authors, titles, publishers ---------------- */
+  var SUG = null;
+
+  function sugNorm(s) {
+    return (s || '').toLowerCase().replace(/[\s\u200c\u200d\.\-\u2019'"()]/g, '');
+  }
+
+  function sugParse(rows) {
+    return (rows || []).map(function (row) {
+      var p = String(row).split('|');
+      var keys = [sugNorm(p[0])];
+      for (var i = 1; i < p.length; i++) keys.push(sugNorm(p[i]));
+      return { label: p[0], keys: keys, extra: p[1] || '' };
+    });
+  }
+
+  function sugPool() {
+    if (SUG) return SUG;
+    var src = window.BOOK_SUGGEST || {};
+    SUG = {
+      authors: sugParse(src.authors),
+      publishers: sugParse(src.publishers),
+      titles: sugParse(src.titles)
+    };
+    return SUG;
+  }
+
+  function sugMatch(pool, q, limit) {
+    var nq = sugNorm(q);
+    if (!nq) return [];
+    var pre = [], sub = [], seen = {};
+    for (var i = 0; i < pool.length; i++) {
+      var it = pool[i];
+      if (seen[it.label]) continue;
+      var rank = 0;
+      for (var k = 0; k < it.keys.length; k++) {
+        var kk = it.keys[k];
+        if (!kk) continue;
+        if (kk.indexOf(nq) === 0) { rank = 2; break; }
+        if (kk.indexOf(nq) > 0) rank = 1;
+      }
+      if (rank === 2) { seen[it.label] = 1; pre.push(it); }
+      else if (rank === 1) { seen[it.label] = 1; sub.push(it); }
+    }
+    return pre.concat(sub).slice(0, limit);
+  }
+
+  function ownEntries(kind) {
+    var out = [], seen = {};
+    function add(v) {
+      v = (v || '').trim();
+      if (!v || seen[sugNorm(v)]) return;
+      seen[sugNorm(v)] = 1;
+      out.push({ label: v, keys: [sugNorm(v)], extra: '' });
+    }
+    S.books.forEach(function (b) { add(kind === 'titles' ? b.title : kind === 'authors' ? b.author : b.publisher); });
+    if (kind === 'titles') S.wishes.forEach(function (w) { add(w.title); });
+    if (kind === 'authors') S.wishes.forEach(function (w) { add(w.author); });
+    return out;
+  }
+
+  function sugRender(input, box, kind) {
+    if (!input || !box) return;
+    var q = input.value.trim();
+    if (!q) { box.hidden = true; box.innerHTML = ''; return; }
+    var pool = sugPool()[kind];
+    var items = sugMatch(ownEntries(kind).concat(pool), q, 8);
+    if (kind === 'titles') {
+      var who = sugNorm(($('#fAuthor') || {}).value);
+      if (who) {
+        var byAuthor = items.filter(function (it) { return sugNorm(it.extra).indexOf(who) !== -1 || who.indexOf(sugNorm(it.extra)) !== -1; });
+        if (byAuthor.length) items = byAuthor;
+      }
+    }
+    if (!items.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.innerHTML = items.map(function (it) {
+      return '<button type="button" data-sug="' + esc(it.label) + '">' + esc(it.label) +
+        (it.extra ? '<small>' + esc(it.extra) + '</small>' : '') + '</button>';
+    }).join('');
+    box.hidden = false;
+  }
+
+  function wireSug(inputSel, boxSel, kind) {
+    var input = $(inputSel), box = $(boxSel);
+    if (!input || !box) return;
+    input.addEventListener('input', function () { sugRender(input, box, kind); });
+    input.addEventListener('focus', function () { sugRender(input, box, kind); });
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-sug]');
+      if (!b) return;
+      input.value = b.getAttribute('data-sug');
+      box.hidden = true;
+      box.innerHTML = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+    });
+  }
+
   /* ---------------- events ---------------- */
   function wire() {
     $$('.tabbar button').forEach(function (b) {
       b.addEventListener('click', function () { setView(b.dataset.view); });
     });
+
+    wireSug('#fTitle', '#titleSugg', 'titles');
+    wireSug('#fAuthor', '#authorSugg', 'authors');
+    wireSug('#fPublisher', '#pubSugg', 'publishers');
 
     /* search input */
     var q = $('#q');
