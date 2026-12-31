@@ -626,15 +626,18 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
 /* faint shelf-and-spines pattern behind everything */
 body {
   background-color: var(--bg);
-  background-image: var(--spine-pattern);
-  background-repeat: repeat;
-  background-position: 0 0;
-  background-size: 148px 148px;
+  background-image: var(--book-watermark), var(--spine-pattern);
+  background-repeat: no-repeat, repeat;
+  background-position: 50% 88px, 0 0;
+  background-size: min(90vw, 580px) auto, 148px 148px;
+  background-attachment: fixed, scroll;
 }
 :root {
+  --book-watermark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 520' fill='none' stroke='%23b96be0' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.105'> <path d='M400 168c-52-34-134-46-212-40-14 1-24 10-24 24v190c0 14 10 23 24 22 78-6 160 6 212 40z'/> <path d='M400 168c52-34 134-46 212-40 14 1 24 10 24 24v190c0 14-10 23-24 22-78-6-160 6-212 40z'/> <path d='M400 168v236'/> <g stroke-opacity='0.058'> <path d='M214 212h150M214 242h160M214 272h140M214 302h158'/> <path d='M436 212h150M436 242h160M436 272h140M436 302h158'/> </g> <path d='M468 302c72-26 132-72 154-128'/> <path d='M492 318c68-30 120-76 138-130'/> <path d='M518 332c62-32 106-78 120-126'/> </svg>");
   --spine-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='148' height='148' viewBox='0 0 148 148'%3E%3Cg fill='none' stroke='%23833ab4' stroke-width='1'%3E%3Cg stroke-opacity='0.035'%3E%3Cpath d='M14 24v74M25 30v68M38 20v78M50 27v71M63 22v76M76 31v67M89 25v73M102 29v69M115 21v77M128 28v70'/%3E%3C/g%3E%3Cpath d='M6 99h136' stroke-opacity='0.06'/%3E%3Cg stroke-opacity='0.035'%3E%3Cpath d='M20 120v20M33 126v14M46 118v22M59 124v16M72 121v19M85 127v13M98 119v21M111 125v15M124 122v18'/%3E%3C/g%3E%3Cpath d='M6 141h136' stroke-opacity='0.06'/%3E%3C/g%3E%3C/svg%3E");
 }
 [data-theme="dark"] {
+  --book-watermark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 520' fill='none' stroke='%23b96be0' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.115'> <path d='M400 168c-52-34-134-46-212-40-14 1-24 10-24 24v190c0 14 10 23 24 22 78-6 160 6 212 40z'/> <path d='M400 168c52-34 134-46 212-40 14 1 24 10 24 24v190c0 14-10 23-24 22-78-6-160 6-212 40z'/> <path d='M400 168v236'/> <g stroke-opacity='0.069'> <path d='M214 212h150M214 242h160M214 272h140M214 302h158'/> <path d='M436 212h150M436 242h160M436 272h140M436 302h158'/> </g> <g stroke-opacity='0.144'> <path d='M468 302c72-26 132-72 154-128'/> <path d='M492 318c68-30 120-76 138-130'/> <path d='M518 332c62-32 106-78 120-126'/> </g> </svg>");
   --spine-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='148' height='148' viewBox='0 0 148 148'%3E%3Cg fill='none' stroke='%23b96be0' stroke-width='1'%3E%3Cg stroke-opacity='0.06'%3E%3Cpath d='M14 24v74M25 30v68M38 20v78M50 27v71M63 22v76M76 31v67M89 25v73M102 29v69M115 21v77M128 28v70'/%3E%3C/g%3E%3Cpath d='M6 99h136' stroke-opacity='0.11'/%3E%3Cg stroke-opacity='0.06'%3E%3Cpath d='M20 120v20M33 126v14M46 118v22M59 124v16M72 121v19M85 127v13M98 119v21M111 125v15M124 122v18'/%3E%3C/g%3E%3Cpath d='M6 141h136' stroke-opacity='0.1'/%3E%3C/g%3E%3C/svg%3E");
 }
 main { position: relative; }
@@ -693,6 +696,21 @@ main { position: relative; }
   overflow-x: visible;
 }
 
+/* open-book motif in the header, next to the theme button */
+.head-row { position: relative; }
+.head-book {
+  position: absolute;
+  right: 50px;
+  top: 2px;
+  width: 76px;
+  height: auto;
+  color: var(--blue);
+  opacity: .28;
+  pointer-events: none;
+}
+[data-theme="dark"] .head-book { opacity: .38; }
+@media (min-width: 560px) { .head-book { width: 92px; right: 58px; } }
+
 </style>
 </head>
 <body>
@@ -717,6 +735,21 @@ main { position: relative; }
       </h1>
       <p>My library — every book I own</p>
     </div>
+    <svg class="head-book" viewBox="0 0 200 130" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M100 40c-13-9-34-12-54-10-4 0-6 3-6 7v50c0 4 2 6 6 6 20-2 41 1 54 10z"/>
+        <path d="M100 40c13-9 34-12 54-10 4 0 6 3 6 7v50c0 4-2 6-6 6-20-2-41 1-54 10z"/>
+        <path d="M100 40v63"/>
+        <g stroke-width="1.5" stroke-opacity=".55">
+          <path d="M58 54h30M58 66h32M58 78h28"/>
+          <path d="M112 54h30M112 66h32M112 78h28"/>
+        </g>
+        <g stroke="#e1306c" stroke-width="2.2">
+          <path d="M118 88c18-7 33-18 39-32"/>
+          <path d="M124 92c17-8 30-19 35-32"/>
+        </g>
+      </g>
+    </svg>
     <button class="icon-btn" id="themeBtn" type="button" title="Switch theme" aria-label="Switch theme"></button>
   </div>
   <div class="head-stats" id="headStats"></div>
@@ -1522,7 +1555,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     $('#themeBtn').innerHTML = dark ? ICON_SUN : ICON_MOON;
   }
 
-  var EMPTY_SHELF = '<svg viewBox="0 0 160 110" width="150" height="103" aria-hidden="true" class="empty-art"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M14 44h132M14 92h132"/></g><g fill="currentColor" opacity="0.85"><rect x="26" y="20" width="9" height="24" rx="1.6"/><rect x="38" y="14" width="7" height="30" rx="1.4"/><rect x="48" y="22" width="11" height="22" rx="1.6"/><rect x="62" y="17" width="8" height="27" rx="1.5"/></g><g fill="currentColor" opacity="0.35"><rect x="76" y="24" width="7" height="20" rx="1.4"/><rect x="86" y="18" width="10" height="26" rx="1.6"/><rect x="100" y="26" width="7" height="18" rx="1.4"/><rect x="112" y="21" width="9" height="23" rx="1.6"/><rect x="126" y="28" width="8" height="16" rx="1.4"/></g><g fill="currentColor" opacity="0.7"><rect x="28" y="62" width="8" height="30" rx="1.5"/><rect x="40" y="56" width="11" height="36" rx="1.6"/><rect x="55" y="66" width="7" height="26" rx="1.4"/><rect x="66" y="59" width="9" height="33" rx="1.5"/></g><g fill="currentColor" opacity="0.3"><rect x="80" y="70" width="10" height="22" rx="1.6"/><rect x="94" y="63" width="7" height="29" rx="1.4"/><rect x="105" y="68" width="11" height="24" rx="1.6"/><rect x="120" y="74" width="8" height="18" rx="1.4"/></g></svg>';
+  var EMPTY_SHELF = '<svg viewBox="0 0 200 140" width="178" height="125" aria-hidden="true" class="empty-art"><g fill="none" stroke="#833ab4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M100 44c-13-9-34-12-54-10-4 0-6 3-6 7v50c0 4 2 6 6 6 20-2 41 1 54 10z" fill="rgba(131,58,180,.10)"/><path d="M100 44c13-9 34-12 54-10 4 0 6 3 6 7v50c0 4-2 6-6 6-20-2-41 1-54 10z" fill="rgba(131,58,180,.06)"/><path d="M100 44v63"/><g stroke-width="1.4" stroke-opacity=".55"><path d="M56 58h32M56 70h34M56 82h30"/><path d="M112 58h32M112 70h34M112 82h30"/></g><g stroke="#e1306c" stroke-width="2"><path d="M118 92c18-7 33-18 39-32"/><path d="M124 96c17-8 30-19 35-32"/></g><path d="M28 116h144" stroke-opacity=".3"/></g></svg>';
 
   function toast(msg) {
     var t = $('#toast');
