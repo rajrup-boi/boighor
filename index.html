@@ -124,12 +124,18 @@ body {
 }
 .stat-pill {
   background: var(--surface);
+  border: 0;
   border-radius: 8px;
-  padding: 5px 10px;
+  padding: 6px 10px;
+  font: inherit;
   font-size: 12.5px;
   color: var(--muted);
   white-space: nowrap;
+  cursor: pointer;
+  transition: background .12s ease;
 }
+.stat-pill:hover { background: var(--line); }
+.stat-pill:active { background: var(--line2); }
 .stat-pill b { color: var(--ink); font-weight: 700; }
 
 /* ---------- views ---------- */
@@ -660,6 +666,33 @@ main { position: relative; }
 .empty .art svg { opacity: .55; }
 [data-theme="dark"] .empty .art svg { opacity: .65; }
 
+/* wishlist count inside a filter chip */
+.chip-n {
+  display: inline-block;
+  min-width: 17px;
+  padding: 0 5px;
+  margin-left: 5px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, .09);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
+.chip[aria-pressed="true"] .chip-n { background: rgba(255, 255, 255, .28); }
+[data-theme="dark"] .chip-n { background: rgba(255, 255, 255, .14); }
+
+/* tappable stat cards */
+.stat { cursor: pointer; transition: background .12s ease, border-color .12s ease; }
+.stat:active { background: var(--surface); }
+.stat .go { float: right; color: var(--muted); font-size: 15px; line-height: 1; margin-top: 2px; }
+
+/* keep every filter chip visible at phone width instead of hiding the last one */
+#fieldChips, #readChips, #ficChips, #statusChips, #modeChips, #sortChips {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+
 </style>
 </head>
 <body>
@@ -712,6 +745,7 @@ main { position: relative; }
       <button class="chip" data-read="unread" aria-pressed="false" type="button">Unread</button>
       <button class="chip" data-read="reading" aria-pressed="false" type="button">Reading</button>
       <button class="chip" data-read="read" aria-pressed="false" type="button">Finished</button>
+      <button class="chip" data-read="wish" aria-pressed="false" type="button" id="wishChip">To buy <span class="chip-n" id="wishChipCount">0</span></button>
     </div>
 
     <div class="letters" id="letters" aria-label="Browse by letter"></div>
@@ -888,17 +922,17 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     </div>
     <div id="browseList"></div>
 
+    <h2 class="sec">To buy <span id="wishCountLbl" style="font-weight:400;text-transform:none"></span></h2>
+    <div id="wishList"></div>
+
+    <h2 class="sec">Lent out <span id="lentCountLbl" style="font-weight:400;text-transform:none"></span></h2>
+    <div id="lentList"></div>
+
     <h2 class="sec">By author <span id="authorCountLbl" style="font-weight:400;text-transform:none"></span></h2>
     <div class="card" id="authorList"></div>
 
     <h2 class="sec">By publisher</h2>
     <div class="card" id="pubList"></div>
-
-    <h2 class="sec">Lent out <span id="lentCountLbl" style="font-weight:400;text-transform:none"></span></h2>
-    <div id="lentList"></div>
-
-    <h2 class="sec">To buy <span id="wishCountLbl" style="font-weight:400;text-transform:none"></span></h2>
-    <div id="wishList"></div>
   </section>
 
   <!-- ============ BACKUP ============ -->
@@ -1241,6 +1275,16 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     });
   }
 
+  function matchesWish(w, q) {
+    if (!q) return true;
+    var toks = norm(q).split(' ').filter(Boolean);
+    if (!toks.length) return true;
+    var pool = [w._f.title, w._f.author, w._f.publisher, w._f.note];
+    return toks.every(function (t) {
+      return pool.some(function (f) { return f && tokenHit(t, f); });
+    });
+  }
+
   function bookSortTitle(b) { return norm(b.title); }
 
   var collator;
@@ -1447,7 +1491,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     emptyBook: emptyBook, cleanBook: cleanBook, cleanWish: cleanWish,
     load: load, save: save, rebuildIndex: rebuildIndex, storageAvailable: storageAvailable,
     filterBooks: filterBooks, findAuthorMatches: findAuthorMatches, booksByAuthor: booksByAuthor,
-    findDuplicates: findDuplicates, counts: counts, letterCounts: letterCounts,
+    findDuplicates: findDuplicates, matchesWish: matchesWish, counts: counts, letterCounts: letterCounts,
     bookCard: bookCard, renderList: renderList, pieSVG: pieSVG, colorFor: colorFor,
     STATUS_LABEL: STATUS_LABEL, LANG_LABEL: LANG_LABEL, STATUS_CLASS: STATUS_CLASS, FIC_LABEL: FIC_LABEL,
     LS_KEY: LS_KEY, cmpText: cmpText, titleKey: titleKey
@@ -1502,14 +1546,30 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
   function renderHead() {
     var c = BH.counts();
     var pills = [
-      ['Books', c.total],
-      ['Finished', c.read],
-      ['Lent out', c.lent],
-      ['Wishlist', S.wishes.length]
+      ['Books', c.total, 'books'],
+      ['Finished', c.read, 'finished'],
+      ['Lent out', c.lent, 'lent'],
+      ['Wishlist', S.wishes.length, 'wish']
     ];
     $('#headStats').innerHTML = pills.map(function (p) {
-      return '<span class="stat-pill">' + p[0] + ' <b>' + bn(p[1]) + '</b></span>';
+      return '<button type="button" class="stat-pill" data-stat="' + p[2] + '">' + p[0] + ' <b>' + bn(p[1]) + '</b></button>';
     }).join('');
+    var wc = $('#wishChipCount');
+    if (wc) wc.textContent = bn(S.wishes.length);
+  }
+
+  function wishCard(w) {
+    return '<article class="book" data-wish="' + esc(w.id) + '">' +
+      '<div class="spine"></div><div class="binfo"><h3>' + esc(w.title) + '</h3>' +
+      (w.author ? '<p class="bauthor">' + esc(w.author) + '</p>' : '') +
+      '<div class="bmeta">' + (w.publisher ? '<span class="tag pub">' + esc(w.publisher) + '</span>' : '') +
+      (w.note ? '<span class="tag">' + esc(w.note) + '</span>' : '') +
+      '<span class="tag" style="background:var(--blue-soft);color:var(--pink);font-weight:600">To buy</span>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:9px">' +
+      '<button type="button" class="chip" data-act="bought" data-id="' + esc(w.id) + '">I bought it</button>' +
+      '<button type="button" class="chip" data-act="unwish" data-id="' + esc(w.id) + '">Remove</button>' +
+      '</div></div></article>';
   }
 
   /* ---------------- letter strip ---------------- */
@@ -1540,14 +1600,28 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
 
   /* ---------------- search view ---------------- */
   function renderSearch() {
-    renderLetters($('#letters'), ui.letter, function (l) { ui.letter = l; ui.limit = 60; renderSearch(); });
-
     $$('#fieldChips .chip').forEach(function (c) {
       c.setAttribute('aria-pressed', String(c.dataset.field === ui.field));
     });
     $$('#readChips .chip').forEach(function (c) {
       c.setAttribute('aria-pressed', String(c.dataset.read === ui.read));
     });
+
+    /* the wishlist is its own list, not a slice of the library */
+    if (ui.read === 'wish') {
+      $('#letters').style.display = 'none';
+      $('#authorBanner').innerHTML = '';
+      var wishes = S.wishes.filter(function (w) { return BH.matchesWish(w, ui.q); }).slice().reverse();
+      $('#resCount').innerHTML = '<b>' + bn(wishes.length) + '</b> to buy';
+      $('#resHint').textContent = S.wishes.length ? 'Wishlist' : '';
+      $('#results').innerHTML = wishes.length ? wishes.map(wishCard).join('') :
+        '<div class="empty"><div class="big">＋</div><h3>Nothing on the wishlist</h3>' +
+        '<p>Open the <b>Add</b> tab, choose <b>I want to buy it</b> and save it there.</p></div>';
+      return;
+    }
+    $('#letters').style.display = '';
+
+    renderLetters($('#letters'), ui.letter, function (l) { ui.letter = l; ui.limit = 60; renderSearch(); });
 
     var opts = {
       q: ui.q, field: ui.field, read: ui.read, letter: ui.letter,
@@ -1649,12 +1723,14 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
 
     /* stats */
     $('#statsGrid').innerHTML = [
-      ['c1', c.total, 'Total books'],
-      ['c2', c.authorCount, 'Authors'],
-      ['c3', c.publisherCount, 'Publishers'],
-      ['c4', c.lent, 'Lent out']
+      ['Total books', c.total, 'books'],
+      ['Finished', c.read, 'finished'],
+      ['Lent out', c.lent, 'lent'],
+      ['To buy', S.wishes.length, 'wish']
     ].map(function (s) {
-      return '<div class="stat ' + s[0] + '"><div class="k">' + bn(s[1]) + '</div><div class="l">' + s[2] + '</div></div>';
+      return '<div class="stat" data-stat="' + s[2] + '" role="button" tabindex="0">' +
+        '<div class="k">' + bn(s[1]) + '<span class="go">›</span></div>' +
+        '<div class="l">' + s[0] + '</div></div>';
     }).join('');
 
     /* letter index + list */
@@ -1704,17 +1780,8 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
 
     /* wishlist */
     $('#wishCountLbl').textContent = '· ' + bn(S.wishes.length);
-    $('#wishList').innerHTML = S.wishes.length ? S.wishes.slice().reverse().map(function (w) {
-      return '<article class="book" data-wish="' + esc(w.id) + '" style="--c:#ef1a8b">' +
-        '<div class="spine"></div><div class="binfo"><h3>' + esc(w.title) + '</h3>' +
-        (w.author ? '<p class="bauthor">' + esc(w.author) + '</p>' : '') +
-        '<div class="bmeta">' + (w.publisher ? '<span class="tag pub">' + esc(w.publisher) + '</span>' : '') +
-        (w.note ? '<span class="tag">' + esc(w.note) + '</span>' : '') + '</div>' +
-        '<div style="display:flex;gap:8px;margin-top:9px">' +
-        '<button type="button" class="chip" data-act="bought" data-id="' + esc(w.id) + '">I bought it</button>' +
-        '<button type="button" class="chip" data-act="unwish" data-id="' + esc(w.id) + '">Remove</button>' +
-        '</div></div></article>';
-    }).join('') : '<div class="empty" style="padding:18px"><p>Nothing on the wishlist yet. Add one from the Add tab with “I want to buy it”.</p></div>';
+    $('#wishList').innerHTML = S.wishes.length ? S.wishes.slice().reverse().map(wishCard).join('')
+      : '<div class="empty" style="padding:18px"><p>Nothing on the wishlist yet. Add one from the Add tab with “I want to buy it”.</p></div>';
   }
 
   /* ---------------- backup view ---------------- */
@@ -2275,6 +2342,8 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
 
     /* results: open / toggle / more / author / publisher */
     document.addEventListener('click', function (e) {
+      var statBtn = e.target.closest('[data-stat]');
+      if (statBtn) { applyStat(statBtn.dataset.stat); return; }
       var moreBtn = e.target.closest('[data-more]');
       if (moreBtn) {
         if (moreBtn.dataset.more === 'browse') { ui.bLimit += 60; renderBrowse(); }
@@ -2428,6 +2497,17 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     /* csv button injected in backup card */
   }
 
+  function applyStat(kind) {
+    ui.q = ''; $('#q').value = ''; $('#searchWrap').classList.remove('has');
+    ui.field = 'all'; ui.letter = ''; ui.fic = ''; ui.lang = ''; ui.limit = 60;
+    ui.read = 'all'; ui.lentOnly = false;
+    if (kind === 'finished') ui.read = 'read';
+    if (kind === 'wish') ui.read = 'wish';
+    if (kind === 'lent') ui.lentOnly = true;
+    setView('search');
+    renderSearch();
+  }
+
   function toggleStatus(id) {
     var b = S.books.find(function (x) { return x.id === id; });
     if (!b) return;
@@ -2448,6 +2528,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
   function removeWish(id) {
     S.wishes = S.wishes.filter(function (w) { return w.id !== id; });
     BH.save(true); renderAll();
+    if (ui.view === 'search') renderSearch();
     toast('Removed from the wishlist');
   }
 
@@ -2459,6 +2540,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     S.books.push(b);
     S.wishes = S.wishes.filter(function (x) { return x.id !== id; });
     BH.rebuildIndex(); BH.save(true); renderAll();
+    if (ui.view === 'search') renderSearch();
     toast('Moved into your library: ' + b.title);
   }
 
