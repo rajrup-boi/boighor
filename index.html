@@ -4417,7 +4417,11 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     /* the publisher index is a second file: fetched after the first paint */
     setTimeout(loadPublisherIndex, 1200);
     document.addEventListener('focusin', function (e) {
-      if (e.target && (e.target.id === 'fTitle' || e.target.id === 'fPublisher')) loadPublisherIndex();
+      if (!e.target || (e.target.id !== 'fTitle' && e.target.id !== 'fPublisher')) return;
+      /* a first load right after a new build can lose the fetch to the service
+         worker taking over, so a failed one is retried when he opens the form */
+      if (pubIdxState === 'failed') pubIdxState = 'idle';
+      loadPublisherIndex();
     }, true);
     var filledAuthors = fillMissingDetails();
     syncChips();
