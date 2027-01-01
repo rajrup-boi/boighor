@@ -2710,7 +2710,12 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     $('#dupBox').classList.remove('on');
     setView('add');
     fillAuthorFromTitle();
-    setTimeout(function () { $('#fTitle').focus(); }, 120);
+    /* focus the title so he can type straight away, but do not pop the
+       suggestion list open over the form before he has touched anything */
+    setTimeout(function () {
+      sugMute = 1;
+      try { $('#fTitle').focus(); } finally { setTimeout(function () { sugMute = 0; }, 0); }
+    }, 120);
   }
 
   /* a book saved before it had an author gets the dataset's author for its
