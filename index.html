@@ -1298,12 +1298,37 @@ body[data-view="home"] .head-stats { display: none; }
 .grow:active { background: rgba(48, 22, 84, .62); }
 
 
+/* ================= v10: header with room of its own, phone first ================= */
+.app-head {
+  padding: 8px 12px 10px;
+  background: linear-gradient(180deg, rgba(9, 4, 20, .96) 0%, rgba(9, 4, 20, .90) 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(1.05);
+  backdrop-filter: blur(14px) saturate(1.05);
+  border-bottom: 1px solid rgba(216, 180, 254, .14);
+}
+.bar-top { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 7px; }
+.brand-t { min-width: 0; }
+.brand-t span { overflow: hidden; text-overflow: ellipsis; }
+.head-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 0; width: 100%; max-width: none; }
+.head-stats .stat-pill { text-align: center; padding: 2px 4px; overflow: hidden; text-overflow: ellipsis; }
+main { padding-top: 8px; }
+#view-home { padding-top: 0; }
+#view-home .searchbox { margin-top: 0; }
+#authorAuto { margin: 7px 2px 0; }
+#authorAuto:empty { margin: 0; min-height: 0; }
+.dests { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dests .dest { padding: 9px 4px; font-size: 11.5px; }
+.dests.inpage { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dests.inpage .dest { padding: 11px 6px; font-size: 12px; }
+
+@media (min-width: 560px) {
+  .bar-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .head-stats { display: flex; gap: 6px; width: auto; }
+  .head-stats .stat-pill { padding: 2px 8px; }
+}
+
 /* ---------- home: line + small donut ---------- */
 .home-line { margin: 4px 0 12px; font-size: 14px; line-height: 1.45; color: #f4f0ff; text-shadow: 0 1px 4px rgba(0,0,0,.65); padding: 7px 11px; border-radius: 12px; background: rgba(12,6,24,.42); border: 1px solid rgba(216,180,254,.16); backdrop-filter: blur(6px); }
-.home-fig { display: flex; align-items: center; gap: 16px; margin: 0 0 12px; }
-.home-donut { flex: 0 0 auto; }
-.home-donut svg { width: 92px; height: 92px; display: block; }
-.home-donut .pie-seg { stroke-width: 18; }
 #homeIdle[hidden] { display: none; }
 .auto-note { margin: 7px 2px 0; font-size: 12.5px; color: var(--muted); min-height: 1px; }
 </style>
@@ -1358,10 +1383,7 @@ body[data-view="home"] .head-stats { display: none; }
     <div id="authorBanner"></div>
     <div id="homeIdle">
       <p class="home-line" id="homeLine"></p>
-      <div class="home-fig">
-        <div class="home-donut" id="homeDonut"></div>
-        <div class="dests" id="homeDests"></div>
-      </div>
+      <div class="dests" id="homeDests"></div>
       <div class="numbers" id="homeNumbers"></div>
     </div>
     <div class="res-head" id="searchHead" hidden>
@@ -1406,6 +1428,7 @@ body[data-view="home"] .head-stats { display: none; }
           <label for="fAuthor">Author <span style="color:#d32f2f">*</span></label>
           <input id="fAuthor" name="author" type="text" placeholder="e.g. Bibhutibhushan Bandyopadhyay" list="dlAuthor" enterkeyhint="next" autocomplete="off">
           <div class="sugg" id="authorSugg" hidden></div>
+          <p class="auto-note" id="authorAuto"></p>
           <datalist id="dlAuthor"></datalist>
         </div>
 
@@ -2287,8 +2310,6 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     reading:  { title: 'Reading',    art: 'reading' },
     finished: { title: 'Finished',   art: 'finished' },
     wish:     { title: 'To buy',     art: 'wish' },
-    authors:  { title: 'Authors',    art: 'library' },
-    publishers:{ title: 'Publishers',art: 'publisher' },
     author:   { title: '',           art: 'author' },
     publisher:{ title: '',           art: 'publisher' }
   };
@@ -2306,23 +2327,6 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     if (title) title.textContent = (kind === 'author' || kind === 'publisher') ? ui.subArg : meta.title;
     var out = $('#subResults');
     if (!out) return;
-
-    if (kind === 'authors' || kind === 'publishers') {
-      var key = kind === 'authors' ? 'author' : 'publisher';
-      var map = {}, order = [];
-      S.books.forEach(function (b) {
-        var v = (b[key] || '').trim();
-        if (!v) return;
-        if (!map[v]) { map[v] = 0; order.push(v); }
-        map[v]++;
-      });
-      order.sort(function (a, b) { return map[b] - map[a] || a.localeCompare(b); });
-      out.innerHTML = order.length ? order.map(function (v) {
-        return '<button type="button" class="grow" data-sub="' + key + '" data-arg="' + esc(v) + '">' +
-          '<span class="gname">' + esc(v) + '</span><span class="gn">' + bn(map[v]) + '</span></button>';
-      }).join('') : '<div class="empty"><h3>Nothing here yet</h3><p>Add a book and its ' + key + ' appears here.</p></div>';
-      return;
-    }
 
     if (kind === 'wish') {
       var wl = S.wishes.slice().reverse();
@@ -2360,7 +2364,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     var c = BH.counts();
     var rows = [
       ['unread', 'Unread', c.unread], ['reading', 'Reading', c.reading], ['finished', 'Finished', c.read],
-      ['wish', 'To buy', S.wishes.length], ['authors', 'Authors', c.authorCount], ['publishers', 'Publishers', c.publisherCount]
+      ['wish', 'To buy', S.wishes.length]
     ];
     return rows.map(function (d) {
       return '<button type="button" class="dest" data-sub="' + d[0] + '">' +
@@ -2389,16 +2393,6 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     return line;
   }
 
-  function homeDonut() {
-    var c = BH.counts();
-    var slices = [
-      { key: 'fiction', value: c.fiction, color: '#a855f7' },
-      { key: 'nonfiction', value: c.nonfiction, color: '#22d3ee' },
-      { key: 'unknown', value: c.unknown, color: 'rgba(196,181,253,.45)' }
-    ];
-    return BH.pieSVG(slices, c.total, 92);
-  }
-
   function renderHome() {
     var dests = $('#homeDests');
     if (dests) dests.innerHTML = destHTML();
@@ -2406,8 +2400,6 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     if (h) h.innerHTML = numbersHTML();
     var line = $('#homeLine');
     if (line) line.textContent = homeLine();
-    var donut = $('#homeDonut');
-    if (donut) donut.innerHTML = S.books.length ? homeDonut() : '';
   }
 
   /* the search screen shows nothing but the art until he types */
@@ -2680,6 +2672,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       $('#fLentOn').value = v.lentOn;
     }
     syncChips();
+    var anA = $('#authorAuto'); if (anA) anA.textContent = '';
     $('#dupBox').classList.remove('on');
     ui.confirmedDup = false;
   }
@@ -2716,7 +2709,23 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     $('#editRow').style.display = 'flex';
     $('#dupBox').classList.remove('on');
     setView('add');
+    fillAuthorFromTitle();
     setTimeout(function () { $('#fTitle').focus(); }, 120);
+  }
+
+  /* a book saved before it had an author gets the dataset's author for its
+     title, so the field is not left blank; an author he saved is never touched */
+  function fillAuthorFromTitle() {
+    var note = $('#authorAuto');
+    if (note) note.textContent = '';
+    var af = $('#fAuthor'), tf = $('#fTitle');
+    if (!af || !tf) return;
+    if (!authorIsBlank(af.value)) return;
+    var found = titleAuthorLookup(tf.value);
+    if (!found) return;
+    af.value = found;
+    af.classList.remove('bad');
+    if (note) note.textContent = 'Author filled from the book title. Change it if it is wrong.';
   }
 
   function endEdit() {
@@ -3342,6 +3351,32 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     return pre.concat(sub).slice(0, limit);
   }
 
+  /* the author the dataset gives for a title. Used to fill an old book that was
+     saved without one. Exact title match only: a wrong author is worse than an
+     empty field. Where several rows share a title, the most common author wins. */
+  function titleAuthorLookup(title) {
+    var nq = sugNorm(title);
+    if (!nq) return '';
+    var rows = sugIndexFor('titles').rows, tally = {}, best = '', bestN = 0;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (!r.extra || sugNorm(r.label) !== nq) continue;
+      var a = String(r.extra).trim();
+      if (!a || authorIsBlank(a)) continue;
+      tally[a] = (tally[a] || 0) + 1;
+      if (tally[a] > bestN) { bestN = tally[a]; best = a; }
+    }
+    return best;
+  }
+
+  /* "Unknown" is what the bulk add writes when a line has no author, so it
+     counts as empty here: he never meant it as a name. */
+  var AUTHOR_PLACEHOLDER = /^(unknown|অজানা|অজ্ঞাত)$/i;
+  function authorIsBlank(v) {
+    v = String(v == null ? '' : v).trim();
+    return !v || AUTHOR_PLACEHOLDER.test(v);
+  }
+
   /* his picked or fully typed author name, not a partial guess */
   function sugAuthorExact(q) {
     var nq = sugNorm(q);
@@ -3379,7 +3414,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     if (!input || !box) return;
     if (sugMute) { box.hidden = true; box.innerHTML = ''; return; }
     var q = input.value.trim();
-    if (!q) { box.hidden = true; box.innerHTML = ''; return; }
+    if (!q || (kind === 'authors' && authorIsBlank(q))) { box.hidden = true; box.innerHTML = ''; return; }
     var whoRaw = kind === 'titles' ? (($('#fAuthor') || {}).value || '').trim() : '';
     if (sugCache.kind === kind && sugCache.q === q && sugCache.own === S.books.length && sugCache.who === whoRaw) {
       paintSugItems(box, sugCache.items, input, kind);
@@ -3398,6 +3433,21 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
         (sub ? '<small>' + esc(sub) + '</small>' : '') + '</button>';
     }).join('');
     box.hidden = false;
+    keepSugVisible(box, input);
+  }
+
+  /* on a phone the keyboard leaves only part of the page visible: if the list
+     opens below that, lift the field up so the suggestions can be seen */
+  function keepSugVisible(box, input) {
+    try {
+      var vv = window.visualViewport;
+      var vis = vv ? vv.height : window.innerHeight;
+      var r = box.getBoundingClientRect();
+      if (r.bottom <= vis - 12) return;
+      var anchor = input ? input.getBoundingClientRect().top : r.top;
+      var top = (window.scrollY || 0) + anchor - 72;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    } catch (e) {}
   }
 
   /* suggestions are wired once on the document, so they keep working however
@@ -3418,6 +3468,11 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       var t = e.target;
       if (!t || !t.id || !SUG_FIELDS[t.id]) return;
       var m = SUG_FIELDS[t.id];
+      /* an old "Unknown" author is not a name: select it, so the first
+         keystroke replaces it instead of appending to it */
+      if (e.type === 'focusin' && t.value && authorIsBlank(t.value) && t.select) {
+        try { t.select(); } catch (err) {}
+      }
       hideSug($(m[0]));
       sugRender(t, $(m[0]), m[1]);
     }
@@ -3600,7 +3655,11 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     });
 
     ['#fTitle', '#fAuthor', '#fPublisher', '#fGenre', '#fShelf', '#fLentTo'].forEach(function (sel) {
-      $(sel).addEventListener('input', function () { $(sel).classList.remove('bad'); checkDup(); });
+      $(sel).addEventListener('input', function () {
+        $(sel).classList.remove('bad');
+        if (sel === '#fAuthor' || sel === '#fTitle') { var an = $('#authorAuto'); if (an) an.textContent = ''; }
+        checkDup();
+      });
     });
 
     /* fast entry: Enter moves through the top three fields */
