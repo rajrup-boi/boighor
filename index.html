@@ -1222,6 +1222,8 @@ body[data-view="home"] .head-stats { display: none; }
 .numbers.small .num b { font-size: 23px; }
 #view-home .searchbox { margin-top: 2px; }
 .row-links { display: flex; justify-content: flex-end; padding: 0 0 8px; }
+.row-links.start { justify-content: flex-start; }
+.row-links .btn.sm { min-width: 0; padding: 7px 13px; font-size: 13px; }
 .btn.sm { padding: 6px 12px; font-size: 12px; border-radius: 10px; }
 
 /* ================= v7: compact numbers strip + suggestion lists ================= */
@@ -1470,6 +1472,9 @@ main { padding-top: 8px; }
   </section>
 
   <section class="view" id="view-add">
+    <div class="row-links start" id="addBackRow">
+      <button type="button" class="btn ghost sm" id="addBack">&#8592; Back</button>
+    </div>
     <h2 class="sec" id="formTitle">Add a book</h2>
     <div class="card">
       <div class="chiprow" id="modeChips" role="group" aria-label="What are you adding" style="padding:0 0 14px">
@@ -1634,6 +1639,9 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
 
   <!-- ============ BACKUP ============ -->
   <section class="view" id="view-backup">
+    <div class="row-links start" id="backupBackRow">
+      <button type="button" class="btn ghost sm" id="backupBack">&#8592; Back</button>
+    </div>
     <h2 class="sec">Backup &amp; data</h2>
     <div id="storageStatus"></div>
 
@@ -1960,8 +1968,17 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     var lat = latinLoose(toLatin(tok));
     if (lat && field.lat.indexOf(lat) !== -1) return true;
     if (lat) {
+      /* a short skeleton must land on the start of a word: "gr" for গোরা
+         otherwise turned up inside হিমু সমগ্র ("smgr"), while "poth" -> "pt"
+         still finds পথের পাঁচালী ("ptr pncl") */
       var sk = skeleton(lat);
-      if (sk.length >= 2 && field.sk && field.sk.indexOf(sk) !== -1) return true;
+      if (sk.length >= 2 && field.sk) {
+        var at = field.sk.indexOf(sk);
+        while (at !== -1) {
+          if (at === 0 || field.sk.charAt(at - 1) === ' ') return true;
+          at = field.sk.indexOf(sk, at + 1);
+        }
+      }
     }
     return false;
   }
@@ -2140,8 +2157,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       '<div class="spine"></div>' +
       '<div class="binfo">' +
       '<h3>' + esc(b.title) + '</h3>' +
-      (authorKnown(b) ? '<p class="bauthor">' + esc(b.author) + '</p>' :
-        '<button type="button" class="bauthor add-author" data-act="set-author" data-id="' + esc(b.id) + '">Add author</button>') +
+      (authorKnown(b) ? '<p class="bauthor">' + esc(b.author) + '</p>' : '') +
       '<div class="bmeta">' +
       '<button type="button" class="tag ' + STATUS_CLASS[b.status] + '" data-act="toggle" data-id="' + esc(b.id) +
       '" style="border:0;cursor:pointer;font:inherit;font-size:11.5px">' +
@@ -2280,7 +2296,69 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
 
   }
 
-  function setView(name) {
+  /* ---------------- history-aware navigation ----------------
+     Every screen and every sheet gets its own history entry, so the phone's
+     back button never drops him out of the app: back closes a sheet, or
+     returns to the screen he came from, with that screen's state intact. */
+  var navRestoring = false;
+
+  function navStateNow() {
+    return {
+      v: ui.view || 'home',
+      sub: ui.sub || '',
+      subArg: ui.subArg || '',
+      sheet: sheetOpen() ? 1 : 0,
+      d: navDepth()
+    };
+  }
+  function navDepth() {
+    var st = history.state;
+    return (st && st.d) || 0;
+  }
+  function sheetOpen() {
+    var s = $('#sheet');
+    return !!(s && s.classList.contains('on'));
+  }
+  function navSame(a, b) {
+    return !!a && !!b && a.v === b.v && (a.sub || '') === (b.sub || '') &&
+      (a.subArg || '') === (b.subArg || '') && !!a.sheet === !!b.sheet;
+  }
+  function navPush() {
+    if (navRestoring) return;
+    var st = navStateNow();
+    if (navSame(history.state, st)) return;
+    st.d = ((history.state && history.state.d) || 0) + 1;
+    try { history.pushState(st, '', '#' + st.v + (st.sheet ? '-sheet' : '')); } catch (e) {}
+  }
+  /* go back `steps` screens; if the history is somehow empty, land on the
+     book list rather than leaving the app */
+  function navBack(steps) {
+    steps = steps || 1;
+    if (navDepth() >= steps) { try { history.go(-steps); return; } catch (e) {} }
+    if (ui.editingId) { endEdit(); clearForm(false); }
+    setView('books');
+  }
+  function navApply(st) {
+    st = st || { v: 'home' };
+    navRestoring = true;
+    try {
+      if (sheetOpen()) closeSheetNow();
+      var same = (st.v || 'home') === (ui.view || 'home') &&
+        (st.sub || '') === (ui.sub || '') && (st.subArg || '') === (ui.subArg || '');
+      if (!same) {
+        if (st.v !== 'add' && ui.editingId) { endEdit(); clearForm(false); }
+        ui.sub = st.sub || '';
+        ui.subArg = st.subArg || '';
+        setViewCore(st.v || 'home');
+      }
+    } finally { navRestoring = false; }
+  }
+  function navStart() {
+    try { history.replaceState({ v: 'home', sub: '', subArg: '', sheet: 0, d: 0 }, '', '#home'); } catch (e) {}
+    window.addEventListener('popstate', function (e) { navApply(e.state); });
+  }
+
+  function setViewCore(name) {
     if (name === 'search') name = 'home';
     ui.view = name;
     document.body.setAttribute('data-view', name);
@@ -2294,6 +2372,11 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     if (name === 'home') renderQuick();
     if (name === 'sub') renderSub();
     paintScene();
+  }
+
+  function setView(name) {
+    setViewCore(name);
+    navPush();
   }
 
   /* ---------------- artwork parallax ---------------- */
@@ -2787,14 +2870,36 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
 
   /* a book saved before it had an author gets the dataset's author for its
      title, so the field is not left blank; an author he saved is never touched */
+  var authorDeepTimer = null;
   function fillAuthorFromTitle() {
     var note = $('#authorAuto');
     if (note) note.textContent = '';
+    clearTimeout(authorDeepTimer);
     var af = $('#fAuthor'), tf = $('#fTitle');
     if (!af || !tf) return;
     if (!authorIsBlank(af.value)) return;
-    var found = titleAuthorLookup(tf.value);
-    if (!found) return;
+    var wantTitle = tf.value;
+    var found = titleAuthorGuess(wantTitle, !!ui.editingId);
+    if (!found) {
+      if (note && sugNorm(wantTitle).length >= 3) {
+        note.textContent = 'Looking for the author\u2026 if it is not found, type two letters of the name and pick it.';
+      }
+      /* the near-miss pass is heavier, so it runs once he stops typing */
+      authorDeepTimer = setTimeout(function () {
+        if (!authorIsBlank(af.value) || tf.value !== wantTitle) return;
+        var deep = titleAuthorGuess(wantTitle, true);
+        if (!deep) {
+          if (note) note.textContent = 'Not in the title list \u2014 type two letters of the author and pick the name.';
+          return;
+        }
+        af.value = deep;
+        ui.authorAuto = true;
+        af.classList.remove('bad');
+        if (note) note.textContent = 'Author filled from the book title. Change it if it is wrong.';
+        checkDup();
+      }, 320);
+      return;
+    }
     af.value = found;
     ui.authorAuto = true;
     af.classList.remove('bad');
@@ -2871,7 +2976,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     /* the title list supplies the author he did not type; the category is his
        own choice and is now shown on every card */
     if (authorIsBlank(v.author)) {
-      var autoAuthor = titleAuthorLookup(v.title);
+      var autoAuthor = titleAuthorGuess(v.title, true);
       if (autoAuthor) { v.author = autoAuthor; $('#fAuthor').value = autoAuthor; }
     }
     $('#fTitle').classList.remove('bad');
@@ -2888,6 +2993,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       }
       BH.rebuildIndex(); BH.save(); renderAll(); endEdit(); clearForm(false);
       toast('Updated: ' + book.title);
+      navBack();
       return;
     }
     book.added = BH.nowISO();
@@ -3175,15 +3281,29 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       b.type = 'button';
       b.className = 'btn ' + (a.kind || 'ghost');
       b.textContent = a.label;
-      b.onclick = function () { closeSheet(); if (a.run) a.run(); };
+      b.onclick = function () {
+        if (a.nav) closeSheet(true);
+        else closeSheet();
+        if (a.run) a.run();
+      };
       box.appendChild(b);
     });
     $('#scrim').classList.add('on');
     $('#sheet').classList.add('on');
+    navPush();
   }
-  function closeSheet() {
+  function closeSheetNow() {
     $('#scrim').classList.remove('on');
     $('#sheet').classList.remove('on');
+  }
+  /* closing by hand (a button, the scrim) also steps back out of the sheet's
+     history entry, so the stack stays in step with what he sees */
+  function closeSheet(keepEntry) {
+    var st = history.state;
+    closeSheetNow();
+    if (!navRestoring && !keepEntry && st && st.sheet) {
+      try { history.back(); } catch (e) {}
+    }
   }
 
   /* ---------------- render everything ---------------- */
@@ -3391,6 +3511,8 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     sugMerged[kind] = { rows: rows, keys: keys };
     sugMergedN[kind] = n;
     sugTitleMap = null;
+    titleMetaCache = null;
+    titleKeysCache = null;
     return sugMerged[kind];
   }
 
@@ -3450,15 +3572,109 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       var n = (t[a] = (t[a] || 0) + 1);
       if (n > slot.n) { slot.n = n; slot.a = a; }
     }
+    /* a title typed in Latin letters points at the same book, so its
+       romanised spellings get the author too */
+    for (var r2 = 0; r2 < rows.length; r2++) {
+      var row2 = rows[r2], k2 = sugNorm(row2.label);
+      if (!k2 || !out[k2] || !out[k2].a) continue;
+      for (var j2 = 1; j2 < row2.keys.length; j2++) {
+        var rk = row2.keys[j2];
+        if (!rk || rk === k2) continue;
+        var slot2 = out[rk];
+        if (!slot2) out[rk] = { a: out[k2].a, n: out[k2].n, cat: out[k2].cat };
+        else if (!slot2.a) { slot2.a = out[k2].a; slot2.n = out[k2].n; }
+      }
+    }
     titleMetaCache = out;
+    titleKeysCache = null;
     return out;
   }
 
-  function titleAuthorLookup(title) {
+  /* every title the list knows, sorted, for the near-miss searches below */
+  var titleKeysCache = null;
+  function titleKeys() {
+    if (titleKeysCache) return titleKeysCache;
+    var map = titleMetaMap(), out = [];
+    for (var k in map) {
+      if (!map.hasOwnProperty(k) || !map[k].a) continue;
+      out.push({ k: k, a: map[k].a });
+    }
+    out.sort(function (x, y) { return x.k < y.k ? -1 : x.k > y.k ? 1 : 0; });
+    titleKeysCache = out;
+    return out;
+  }
+
+  /* two-letter pairs, so "চাঁদের পাহার" still finds চাঁদের পাহাড় */
+  function diceScore(a, b) {
+    if (a === b) return 1;
+    if (a.length < 2 || b.length < 2) return 0;
+    var m = {}, i, g;
+    for (i = 0; i < a.length - 1; i++) { g = a.substr(i, 2); m[g] = (m[g] || 0) + 1; }
+    var hits = 0, total = 0;
+    for (i = 0; i < b.length - 1; i++) {
+      g = b.substr(i, 2); total++;
+      if (m[g]) { m[g]--; hits++; }
+    }
+    return (2 * hits) / ((a.length - 1) + total);
+  }
+
+  /* the author for a title he typed. Exact title first; then a title that
+     starts with what he typed; then the deep pass (anywhere-in-the-title and
+     near-miss spelling), used when saving and when the library loads, where a
+     few milliseconds do not matter. A wrong author is still worse than none,
+     so the near-miss bar is high. */
+  function titleAuthorGuess(title, deep) {
     var nq = sugNorm(title);
-    if (!nq) return '';
-    var m = titleMetaMap()[nq];
-    return m ? m.a : '';
+    if (!nq || nq.length < 2) return '';
+    var map = titleMetaMap();
+    if (map[nq] && map[nq].a) return map[nq].a;
+    var list = titleKeys();
+    if (!list.length) return '';
+    var lo = 0, hi = list.length, mid;
+    while (lo < hi) {
+      mid = (lo + hi) >> 1;
+      if (list[mid].k < nq) lo = mid + 1; else hi = mid;
+    }
+    var best = null, bestGap = 1e9, i;
+    for (i = lo; i < list.length; i++) {
+      var k = list[i].k;
+      if (k.indexOf(nq) !== 0) break;
+      if (k.length <= Math.max(nq.length + 6, nq.length * 1.6)) {
+        var gap = k.length - nq.length;
+        if (gap < bestGap) { bestGap = gap; best = list[i]; }
+      }
+    }
+    if (best) return best.a;
+    if (!deep || nq.length < 4) return '';
+    var sub = null, subGap = 1e9;
+    for (i = 0; i < list.length; i++) {
+      var kk = list[i].k;
+      if (kk.length < nq.length || kk.length > nq.length * 1.5) continue;
+      if (kk.indexOf(nq) >= 0) {
+        var g2 = kk.length - nq.length;
+        if (g2 < subGap) { subGap = g2; sub = list[i]; }
+      }
+    }
+    if (sub) return sub.a;
+    /* "হিমু সমগ্র" is not a title the list has, but its first word is */
+    var words = String(title || '').toLowerCase().split(/[\s\u200b-\u200d\ufeff]+/).filter(Boolean);
+    if (words.length > 1) {
+      var w1 = sugNorm(words[0]);
+      if (w1.length >= 3 && w1 !== nq && map[w1] && map[w1].a) return map[w1].a;
+    }
+    if (nq.length < 6) return '';
+    var topScore = 0, topAuthor = '';
+    for (i = 0; i < list.length; i++) {
+      var kt = list[i].k;
+      if (Math.abs(kt.length - nq.length) > 4) continue;
+      var sc = diceScore(nq, kt);
+      if (sc > topScore) { topScore = sc; topAuthor = list[i].a; }
+    }
+    return topScore >= 0.84 ? topAuthor : '';
+  }
+
+  function titleAuthorLookup(title) {
+    return titleAuthorGuess(title, false);
   }
 
   /* books saved before their author was known (blank, or the "Unknown" the
@@ -3467,12 +3683,12 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   function fillMissingDetails() {
     var need = S.books.some(function (b) { return authorIsBlank(b.author); });
     if (!need) return 0;
-    var map = titleMetaMap(), n = 0;
+    var n = 0;
     S.books.forEach(function (b) {
       if (!authorIsBlank(b.author)) return;
-      var m = map[sugNorm(b.title)];
-      if (!m || !m.a) return;
-      b.author = m.a;
+      var a = titleAuthorGuess(b.title, true);
+      if (!a) return;
+      b.author = a;
       b.updated = BH.nowISO();
       n++;
     });
@@ -3713,7 +3929,22 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       setSub(sub.getAttribute('data-sub'), sub.getAttribute('data-arg') || '');
     });
     var back = $('#subBack');
-    if (back) back.addEventListener('click', function () { setView('home'); });
+    if (back) back.addEventListener('click', function () { navBack(); });
+    var addBack = $('#addBack');
+    if (addBack) addBack.addEventListener('click', function () {
+      if (ui.editingId) { endEdit(); clearForm(false); }
+      navBack();
+    });
+    var backupBack = $('#backupBack');
+    if (backupBack) backupBack.addEventListener('click', function () { navBack(); });
+
+    /* any other link that names a screen (the Backup & data button in the
+       Library) opens it; the tab bar keeps its own handler above */
+    document.addEventListener('click', function (e) {
+      var dv = e.target.closest('[data-view]');
+      if (!dv || dv.closest('.tabbar')) return;
+      setView(dv.getAttribute('data-view'));
+    });
 
     /* results: open / toggle / more / author / publisher */
     document.addEventListener('click', function (e) {
@@ -3839,17 +4070,19 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     });
 
     $('#cancelEditBtn').addEventListener('click', function () {
-      endEdit(); clearForm(false); setView('home'); renderQuick();
+      endEdit(); clearForm(false);
+      navBack();
     });
     $('#deleteBtn').addEventListener('click', function () {
       var id = ui.editingId;
       var book = S.books.find(function (b) { return b.id === id; });
       if (!book) return;
       sheet('Delete this book?', '<b>' + esc(book.title) + '</b> will be removed from your list.', [
-        { label: 'Delete', kind: 'danger', run: function () {
+        { label: 'Delete', kind: 'danger', nav: 2, run: function () {
           S.books = S.books.filter(function (b) { return b.id !== id; });
           BH.rebuildIndex(); BH.save(true); endEdit(); clearForm(false); renderAll();
           toast('Book deleted');
+          navBack(2);
         } },
         { label: 'Cancel', kind: 'ghost' }
       ]);
@@ -3953,6 +4186,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
 
   /* ---------------- boot ---------------- */
   function boot() {
+    navStart();
     BH.load();
     var filledAuthors = fillMissingDetails();
     syncChips();
