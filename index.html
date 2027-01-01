@@ -340,27 +340,19 @@ h2.sec {
 
 .more-top { height: 1px; margin: 0; }
 
-/* a line of Bengali literature, used on Home and wherever the app makes him wait */
-.quote-card {
-  margin: 16px 2px 6px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--card);
-}
-.quote-card blockquote {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.6;
+.home-head {
+  margin: 16px 2px 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -.1px;
   color: var(--ink);
 }
-.quote-card figcaption {
-  margin-top: 8px;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-.q-t { display: block; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
-.q-b { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); opacity: .85; }
+.home-benefit { margin: 6px 2px 2px; }
+.home-benefit .bn { display: block; font-size: 14.5px; line-height: 1.5; color: #f4f0ff; }
+.home-benefit .en { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.45; color: #f4f0ff; }
+.home-benefit .by { display: block; margin-top: 5px; font-size: 12.5px; color: var(--muted); }
+.home-benefit .tr { font-size: 11.5px; opacity: .8; }
+.loader-q { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }
 .pad-top { margin: 0; padding: 0; }
 
 .more-sentinel {
@@ -1506,10 +1498,11 @@ main { padding-top: 8px; }
     </div>
     <div id="authorBanner"></div>
     <div id="homeIdle">
+      <h2 class="home-head">My library — Every book I own</h2>
+      <p class="home-benefit" id="homeBenefit"></p>
       <p class="home-line" id="homeLine"></p>
       <div class="dests" id="homeDests"></div>
       <div class="numbers" id="homeNumbers"></div>
-      <figure class="quote-card" id="homeQuote"></figure>
     </div>
     <div class="res-head" id="searchHead" hidden>
       <div class="count" id="searchCount"></div>
@@ -2724,53 +2717,27 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     return line;
   }
 
-  /* Lines from Bengali literature, each one checked against the text itself on
-     Bengali Wikisource (bn.wikisource.org) on 1 Jan 2027; the work is named so
-     he can see where it comes from. Nothing here is paraphrased or invented,
-     and a line with an uncertain attribution was left out. */
-  var QUOTES = [
-    { q: 'আমার মাথা নত করে দাও হে তোমার চরণ-ধূলার তলে।', a: 'রবীন্দ্রনাথ ঠাকুর', w: 'গীতাঞ্জলি, ১' },
-    { q: 'অন্তর মম বিকশিত কর অন্তরতর হে।', a: 'রবীন্দ্রনাথ ঠাকুর', w: 'গীতাঞ্জলি, ৫' },
-    { q: 'জগৎ জুড়ে উদার সুরে আনন্দ গান বাজে।', a: 'রবীন্দ্রনাথ ঠাকুর', w: 'গীতাঞ্জলি, ১৬' },
-    { q: 'আমার মিলন লাগি তুমি আসচ কবে থেকে।', a: 'রবীন্দ্রনাথ ঠাকুর', w: 'গীতাঞ্জলি, ৩৫' },
-    { q: 'আমার সোনার বাংলা, আমি তোমায় ভালোবাসি।', a: 'রবীন্দ্রনাথ ঠাকুর', w: 'গীতবিতান, স্বদেশ ১' },
-    { q: 'বল বীর— বল উন্নত মম শির!', a: 'কাজী নজরুল ইসলাম', w: 'অগ্নি-বীণা, বিদ্রোহী' },
-    { q: 'হাজার বছর ধ’রে আমি পথ হাঁটিতেছি পৃথিবীর পথে', a: 'জীবনানন্দ দাশ', w: 'বনলতা সেন' },
-    { q: 'আমার এই ‘ভব-ঘুরে’ জীবনের অপরাহ্ণ-বেলায় দাঁড়াইয়া ইহারই একটা অধ্যায় বলিতে বসিয়া আজ কত কথাই না মনে পড়িতেছে!', a: 'শরৎচন্দ্র চট্টোপাধ্যায়', w: 'শ্রীকান্ত, প্রথম পর্ব' },
-    { q: 'নিশ্চিন্দিপুর গ্রামের একেবারে উত্তরপ্রান্তে হরিহর রায়ের ক্ষুদ্র কোঠাবাড়ী।', a: 'বিভূতিভূষণ বন্দ্যোপাধ্যায়', w: 'পথের পাঁচালী' },
-    { q: 'সেই জ্যোৎস্নাময়ী রজনীতে দুই জনে নীরবে প্রান্তর পার হইয়া চলিল।', a: 'বঙ্কিমচন্দ্র চট্টোপাধ্যায়', w: 'আনন্দমঠ' },
-
-    /* English lines, worded exactly as in the Project Gutenberg texts (ids given) */
-    { q: 'It is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife.', a: 'Jane Austen', w: 'Pride and Prejudice' },
-    { q: 'Call me Ishmael.', a: 'Herman Melville', w: 'Moby-Dick' },
-    { q: 'It was the best of times, it was the worst of times, it was the age of wisdom, it was the age of foolishness,', a: 'Charles Dickens', w: 'A Tale of Two Cities' },
-    { q: 'Happy families are all alike; every unhappy family is unhappy in its own way.', a: 'Leo Tolstoy', w: 'Anna Karenina, tr. Constance Garnett' },
-    { q: 'On an exceptionally hot evening early in July a young man came out of the garret in which he lodged in S. Place and walked slowly, as though in hesitation, towards K. bridge.', a: 'Fyodor Dostoevsky', w: 'Crime and Punishment, tr. Constance Garnett' },
-    { q: 'One morning, when Gregor Samsa woke from troubled dreams, he found himself transformed in his bed into a horrible vermin.', a: 'Franz Kafka', w: 'The Metamorphosis, tr. David Wyllie' },
-    { q: 'The Nellie, a cruising yawl, swung to her anchor without a flutter of the sails, and was at rest.', a: 'Joseph Conrad', w: 'Heart of Darkness' },
-    { q: 'There was no possibility of taking a walk that day.', a: 'Charlotte Brontë', w: 'Jane Eyre' },
-    { q: 'Miss Brooke had that kind of beauty which seems to be thrown into relief by poor dress.', a: 'George Eliot', w: 'Middlemarch' }
-  ];
-  function quoteOfDay() {
-    var d = new Date();
-    var day = Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000);
-    return QUOTES[((day % QUOTES.length) + QUOTES.length) % QUOTES.length];
+  /* One fixed line about why reading is worth it: Francis Bacon, Of Studies.
+     The English is his own sentence, checked in the Project Gutenberg text of
+     the Essays (ebook 575). The Bengali is a translation of that clause and is
+     marked as one, so it is never read as his Bengali. */
+  var READ_QUOTE = {
+    en: 'Reading maketh a full man.',
+    bn: 'বই পড়া মানুষকে পূর্ণ করে।',
+    by: 'Francis Bacon · Of Studies'
+  };
+  function readingLineHTML() {
+    return '<span class="bn">' + esc(READ_QUOTE.bn) + ' <span class="tr">(অনুবাদ)</span></span>' +
+      '<span class="en">' + esc(READ_QUOTE.en) + '</span>' +
+      '<span class="by">' + esc(READ_QUOTE.by) + '</span>';
   }
-  var qRot = Math.floor(Math.random() * QUOTES.length);
-  function loaderQuoteHTML() {
-    qRot = (qRot + 1) % QUOTES.length;
-    var q = QUOTES[qRot];
-    return '<span class="q-t">' + esc(q.q) + '</span><span class="q-b">' + esc(q.a) + ' · ' + esc(q.w) + '</span>';
-  }
-  if (BH.setLoader) BH.setLoader(loaderQuoteHTML);
+  if (BH.setLoader) BH.setLoader(function () {
+    return '<span class="loader-q">' + esc(READ_QUOTE.en) + ' · ' + esc(READ_QUOTE.by) + '</span>';
+  });
 
   function renderHome() {
-    var qEl = $('#homeQuote');
-    if (qEl) {
-      var qd = quoteOfDay();
-      qEl.innerHTML = '<blockquote>' + esc(qd.q) + '</blockquote>' +
-        '<figcaption>' + esc(qd.a) + ' · ' + esc(qd.w) + '</figcaption>';
-    }
+    var bEl = $('#homeBenefit');
+    if (bEl) bEl.innerHTML = readingLineHTML();
     var dests = $('#homeDests');
     if (dests) dests.innerHTML = destHTML();
     var h = $('#homeNumbers');
@@ -4338,7 +4305,8 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     if (note) {
       note.hidden = false;
       note.classList.remove('bad');
-      note.innerHTML = 'Reading the cover\u2026 the first time also downloads the reading engine.' + loaderQuoteHTML();
+      note.innerHTML = 'Reading the cover\u2026 the first time also downloads the reading engine.' +
+        '<span class="loader-q">' + esc(READ_QUOTE.en) + ' · ' + esc(READ_QUOTE.by) + '</span>';
     }
     if (lbl) lbl.textContent = 'Reading\u2026';
     ocrRun(file).then(function (text) {
