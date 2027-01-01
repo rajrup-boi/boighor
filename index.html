@@ -1398,6 +1398,28 @@ main { padding-top: 8px; }
 .home-line { margin: 4px 0 12px; font-size: 14px; line-height: 1.45; color: #f4f0ff; text-shadow: 0 1px 4px rgba(0,0,0,.65); padding: 7px 11px; border-radius: 12px; background: rgba(12,6,24,.42); border: 1px solid rgba(216,180,254,.16); backdrop-filter: blur(6px); }
 #homeIdle[hidden] { display: none; }
 .auto-note { margin: 7px 2px 0; font-size: 12.5px; color: var(--muted); min-height: 1px; }
+
+/* ---------- cheap scrolling on a phone ----------
+   The artwork, the glow and the blurred glass all repaint while the page
+   scrolls, which is what makes the list stutter on a mid-range phone. The
+   look stays: the same picture, the same glass colours, but painted once
+   instead of every frame. */
+@media (max-width: 760px) {
+  .bg-scene .photo { animation: none !important; }
+  .bg-glow { animation: none !important; }
+  .bg-motes { display: none; }
+  .app-head, .tabbar, .searchbox, .chip, .card, .stat, #sheet, .sugg {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .app-head { background: linear-gradient(180deg, rgba(9, 4, 20, .88), rgba(9, 4, 20, .62)); }
+  .tabbar { background: rgba(10, 5, 22, .94); }
+  .searchbox { background: rgba(20, 10, 36, .78); }
+  .chip { background: rgba(20, 10, 36, .74); }
+  .card, .stat { background: rgba(16, 8, 30, .82); }
+  /* rows that are off screen cost nothing to keep */
+  .book { content-visibility: auto; contain-intrinsic-size: auto 96px; }
+}
 </style>
 </head>
 <body data-view="home">
@@ -2241,7 +2263,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     view: 'home',
     sub: 'unread',
     subArg: '',
-    q: '', field: 'all', read: 'all', letter: '', fic: '', lang: '', lentOnly: false, artSrc: 'status', authorAuto: false, ficTouched: false, langTouched: false,
+    q: '', field: 'all', read: 'all', letter: '', fic: '', lang: '', lentOnly: false, artSrc: 'status', authorAuto: false, authorManual: false, ficTouched: false, langTouched: false,
     bLetter: '', bSort: 'title', limit: 60, bLimit: 60,
     editingId: null, mode: 'book', formFic: 'fiction', formStatus: 'unread',
     confirmedDup: false, pendingBook: null, importData: null
@@ -2384,6 +2406,9 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   (function parallax() {
     var fx = $('#bgFx');
     if (!fx) return;
+    /* writing --py on every scroll frame re-paints the whole backdrop, which
+       is exactly what stutters on a phone; the artwork stays still there */
+    try { if (window.matchMedia && window.matchMedia('(max-width: 760px)').matches) return; } catch (e) { return; }
     var ticking = false;
     function apply() {
       ticking = false;
@@ -2811,6 +2836,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     $('#fGenre').value = '';
     $('#fNotes').value = '';
     ui.authorAuto = false;
+    ui.authorManual = false;
     if (!keep) {
       $('#fAuthor').value = '';
       $('#fPublisher').value = '';
@@ -2847,6 +2873,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   function fillForm(book) {
     ui.editingId = book.id;
     ui.authorAuto = false;
+    ui.authorManual = !authorIsBlank(book.author);
     ui.confirmedDup = false;
     $('#fTitle').value = book.title;
     $('#fAuthor').value = book.author;
@@ -2893,7 +2920,9 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     /* the same row that gives the author also gives the category and the
        language, so all three land together and none of them is left behind */
     if (found) applyBookMeta(found);
-    if (!authorIsBlank(af.value)) return;
+    /* an author he typed for this book is his; one left over from the last
+       book is not, and must not stop the lookup */
+    if (ui.authorManual) return;
     var name = found && found.a ? found.a : '';
     if (!name) {
       if (note && sugNorm(wantTitle).length >= 3) {
@@ -3947,7 +3976,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
             break;
           }
         }
-        if (af && by && !af.value.trim()) {
+        if (af && by && !ui.authorManual) {
           af.value = by;
           ui.authorAuto = true;
           af.classList.remove('bad');
@@ -4147,7 +4176,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
 
     ['#fTitle', '#fAuthor', '#fPublisher', '#fGenre', '#fShelf', '#fLentTo'].forEach(function (sel) {
       $(sel).addEventListener('input', function () {
-        if (sel === '#fAuthor' && !sugMute) ui.authorAuto = false;
+        if (sel === '#fAuthor' && !sugMute) { ui.authorAuto = false; ui.authorManual = true; }
         $(sel).classList.remove('bad');
         if (sel === '#fAuthor' || sel === '#fTitle') { var an = $('#authorAuto'); if (an) an.textContent = ''; }
         checkDup();
