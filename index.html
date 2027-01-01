@@ -1300,6 +1300,31 @@ body[data-view="home"] .head-stats { display: none; }
 .rv-pub { display: block; font-size: 12px; color: var(--muted); margin: 1px 0 0; }
 .rv-flag { display: block; font-size: 12px; color: #fbbf24; margin-top: 4px; }
 .rv-raw { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+.sel-bar { display: flex; gap: 8px; align-items: center; margin: 6px 2px 10px; flex-wrap: wrap; }
+.sel-bar .grow { flex: 1 1 auto; }
+.sel-count { font-size: 13px; color: var(--muted); }
+.sel-count b { color: var(--ink); }
+#results.sel-mode .book { cursor: pointer; }
+#results.sel-mode .book::after {
+  content: ''; position: absolute; right: 12px; top: 12px;
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 2px solid rgba(216, 180, 254, .7); background: rgba(10, 5, 22, .6);
+}
+#results.sel-mode .book.on { box-shadow: 0 0 0 2px #a855f7 inset; }
+#results.sel-mode .book.on::after {
+  content: '✓'; color: #fff; background: #a855f7; border-color: #a855f7;
+  font-size: 13px; line-height: 20px; text-align: center; font-weight: 700;
+}
+
+.dup-head { margin: 12px 0 8px; font-size: 13.5px; color: var(--muted); }
+.dup-head b { color: var(--ink); }
+.dup-group { padding: 10px 0; border-top: 1px solid rgba(216, 180, 254, .14); }
+.dup-group:first-of-type { border-top: 0; }
+.dup-title { margin: 0 0 5px; font-size: 14.5px; color: var(--ink); }
+.dup-line { margin: 2px 0; font-size: 13px; }
+.dup-line.keep { color: #86efac; }
+.dup-line.drop { color: #fca5a5; }
+.dup-n { color: var(--muted); font-size: 12px; }
 .rv-raw pre { white-space: pre-wrap; word-break: break-word; margin: 6px 0 0; font-size: 12px; line-height: 1.45; max-height: 180px; overflow: auto; }
 .scan-row .io-note { margin: 6px 2px 0; }
 .scan-row .io-note.bad { color: #fca5a5; }
@@ -1566,6 +1591,7 @@ main { padding-top: 8px; }
       <div class="count" id="resCount"></div>
       <div class="count" id="resHint"></div>
     </div>
+    <div class="sel-bar" id="selBar"></div>
     <div id="results"></div>
   </section>
 
@@ -1773,6 +1799,17 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     </div>
     <h2 class="sec">Backup &amp; data</h2>
     <div id="storageStatus"></div>
+
+    <div class="card" id="dupCard">
+      <h3 style="margin:0 0 4px;font-size:15.5px;font-weight:700">Duplicates</h3>
+      <p class="hintline" style="margin:0 0 12px">
+        Finds books that are the same book entered twice — the same title and author, even when
+        one copy has a longer publisher name. It shows which copy it would keep, and removes
+        nothing until you confirm.
+      </p>
+      <button class="btn ghost wide" type="button" id="dupFind">Find duplicates</button>
+      <div id="dupScanBox"></div>
+    </div>
 
     <div class="card">
       <h3 style="margin:0 0 4px;font-size:15.5px;font-weight:700">Download a backup file</h3>
@@ -2201,23 +2238,48 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     return norm(s).replace(/\s+/g, '');
   }
 
-  function findDuplicates(title, author, ignoreId) {
-    var tk = titleKey(title);
+  /* A publisher enriched from the book list arrives as "আনন্দ পাবলিশার্স
+     (Ananda Publishers)", and the same book typed by hand has "আনন্দ". The
+     publisher is not part of a book's identity: strip the gloss, and when both
+     sides name one, accept a loose match. An empty one never splits a pair. */
+  function stripGloss(v) {
+    return String(v == null ? '' : v)
+      .replace(/\s*[\(\[][^\)\]]*[\)\]]\s*/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  function pubKey(v) { return titleKey(stripGloss(v)); }
+  function pubSame(a, b) {
+    var x = pubKey(a), y = pubKey(b);
+    if (!x || !y) return true;
+    return x === y || x.indexOf(y) !== -1 || y.indexOf(x) !== -1;
+  }
+  function dupKeyOf(b) {
+    if (!b) return '';
+    var t = titleKey(stripGloss(b.title));
+    if (t.length < 2) return '';
+    return t + '|' + titleKey(stripGloss(b.author));
+  }
+
+  function findDuplicates(title, author, ignoreId, publisher) {
+    var tk = titleKey(stripGloss(title));
     if (tk.length < 2) return { owned: [], wished: [] };
-    var ak = titleKey(author);
+    var ak = titleKey(stripGloss(author));
     var owned = state.books.filter(function (b) {
       if (ignoreId && b.id === ignoreId) return false;
-      var bt = titleKey(b.title);
+      var bt = titleKey(stripGloss(b.title));
       if (!bt) return false;
       var sameTitle = bt === tk || (tk.length >= 5 && (bt.indexOf(tk) !== -1 || tk.indexOf(bt) !== -1));
       if (!sameTitle) return false;
-      if (!ak) return true;
-      var ba = titleKey(b.author);
-      if (!ba) return true;
-      return ba === ak || ba.indexOf(ak) !== -1 || ak.indexOf(ba) !== -1;
+      if (ak) {
+        var ba = titleKey(stripGloss(b.author));
+        if (ba && !(ba === ak || ba.indexOf(ak) !== -1 || ak.indexOf(ba) !== -1)) return false;
+      }
+      if (publisher !== undefined && publisher !== null && publisher !== '' && !pubSame(publisher, b.publisher)) return false;
+      return true;
     });
     var wished = state.wishes.filter(function (w) {
-      var wt = titleKey(w.title);
+      var wt = titleKey(stripGloss(w.title));
       return wt && (wt === tk || (tk.length >= 5 && wt.indexOf(tk) !== -1));
     });
     return { owned: owned, wished: wished };
@@ -2453,7 +2515,8 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     emptyBook: emptyBook, cleanBook: cleanBook, cleanWish: cleanWish,
     load: load, save: save, rebuildIndex: rebuildIndex, storageAvailable: storageAvailable,
     filterBooks: filterBooks, findAuthorMatches: findAuthorMatches, booksByAuthor: booksByAuthor,
-    findDuplicates: findDuplicates, matchesWish: matchesWish, counts: counts, letterCounts: letterCounts,
+    findDuplicates: findDuplicates, dupKeyOf: dupKeyOf, pubSame: pubSame, stripGloss: stripGloss,
+    matchesWish: matchesWish, counts: counts, letterCounts: letterCounts,
     bookCard: bookCard, renderList: renderList, appendMore: appendMore, prependMore: prependMore, setLoader: setLoader, pieSVG: pieSVG, colorFor: colorFor,
     STATUS_LABEL: STATUS_LABEL, LANG_LABEL: LANG_LABEL, STATUS_CLASS: STATUS_CLASS, FIC_LABEL: FIC_LABEL,
     LS_KEY: LS_KEY, cmpText: cmpText, titleKey: titleKey
@@ -2472,7 +2535,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     sub: 'unread',
     subArg: '',
     q: '', field: 'all', read: 'all', letter: '', fic: '', lang: '', lentOnly: false, artSrc: 'status', authorAuto: false, authorManual: false, pubAuto: false, pubManual: false, ficTouched: false, langTouched: false,
-    bLetter: '', bSort: 'title', limit: 60, bLimit: 60,
+    bLetter: '', bSort: 'title', limit: 60, bLimit: 60, select: false, lastList: null,
     editingId: null, mode: 'book', formFic: 'fiction', formStatus: 'unread',
     confirmedDup: false, pendingBook: null, importData: null
   };
@@ -2916,6 +2979,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
           if (!box) return;
           if (s.className.indexOf('more-top') >= 0) BH.prependMore(box, 30);
           else BH.appendMore(box, 30);
+          if (ui.select) selSync();
           armMore(box);
         });
       }, { rootMargin: '700px 0px' });
@@ -3005,8 +3069,10 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
           '<p>Try part of the title or the author, in Bengali or English letters.<br>For example: “poth” or “রবীন্দ্র”.</p></div>';
       }
     }
+    ui.lastList = list;
     BH.renderList($('#results'), list, { limit: ui.limit, emptyHTML: emptyHTML, moreKey: 'search', autoload: true });
     armMore($('#results'));
+    selBar(); selSync();
   }
 
   /* ---------------- browse view ---------------- */
@@ -3112,6 +3178,137 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
         '<span>Your list still works while the page is open. Tap Download file now to keep a backup.</span></div></div>';
     }
     box.innerHTML = msg;
+  }
+
+  /* ---------------- select and delete in All books ---------------- */
+  var selIds = {};
+  function selCount() { return Object.keys(selIds).length; }
+  function selBar() {
+    var bar = $('#selBar'), box = $('#results');
+    if (!bar) return;
+    if (!ui.select) {
+      if (box) box.classList.remove('sel-mode');
+      bar.innerHTML = '<button class="btn ghost sm" type="button" id="selStart">Select books</button>';
+      return;
+    }
+    if (box) box.classList.add('sel-mode');
+    var n = selCount(), total = (ui.lastList || []).length;
+    bar.innerHTML =
+      '<button class="btn ghost sm" type="button" id="selAll">Select all ' + bn(total) + '</button>' +
+      '<span class="sel-count grow"><b>' + bn(n) + '</b> selected</span>' +
+      '<button class="btn danger sm" type="button" id="selDelete"' + (n ? '' : ' disabled') + '>Delete</button>' +
+      '<button class="btn ghost sm" type="button" id="selCancel">Cancel</button>';
+  }
+  function selSync() {
+    var box = $('#results');
+    if (!box) return;
+    [].slice.call(box.querySelectorAll('.book')).forEach(function (c) {
+      c.classList.toggle('on', !!selIds[c.dataset.id]);
+    });
+  }
+  function selBegin() { ui.select = true; selIds = {}; selBar(); selSync(); }
+  function selEnd() {
+    ui.select = false; selIds = {};
+    var box = $('#results');
+    if (box) [].slice.call(box.querySelectorAll('.book.on')).forEach(function (c) { c.classList.remove('on'); });
+    selBar();
+  }
+  function selToggle(id) {
+    if (!id) return;
+    if (selIds[id]) delete selIds[id]; else selIds[id] = 1;
+    selSync(); selBar();
+  }
+  function selAllInView() {
+    selIds = {};
+    (ui.lastList || []).forEach(function (b) { selIds[b.id] = 1; });
+    selSync(); selBar();
+  }
+  function selAskDelete() {
+    var ids = Object.keys(selIds);
+    if (!ids.length) return;
+    sheet('Delete ' + bn(ids.length) + (ids.length === 1 ? ' book?' : ' books?'),
+      'This cannot be undone.', [
+      { label: 'Delete ' + bn(ids.length), kind: 'danger', run: function () {
+        var n = ids.length;
+        S.books = S.books.filter(function (b) { return !selIds[b.id]; });
+        selEnd();
+        BH.rebuildIndex(); BH.save(true); renderAll();
+        toast(bn(n) + (n === 1 ? ' book deleted' : ' books deleted'));
+      } },
+      { label: 'Cancel', kind: 'ghost' }
+    ]);
+  }
+
+  /* ---------------- duplicates ---------------- */
+  function dupFilled(b) {
+    var n = 0;
+    ['title', 'author', 'publisher', 'year', 'genre', 'shelf', 'notes', 'lentTo'].forEach(function (k) {
+      if (String(b[k] || '').trim()) n++;
+    });
+    if (b.fic && b.fic !== 'unknown') n++;
+    if (b.status && b.status !== 'unread') n++;
+    return n;
+  }
+  /* the copy with the most filled fields stays; a tie keeps the older one */
+  function dupOrder(group) {
+    return group.slice().sort(function (a, b) {
+      return dupFilled(b) - dupFilled(a) || String(a.added || '').localeCompare(String(b.added || ''));
+    });
+  }
+  function dupGroups() {
+    var map = {}, order = [];
+    S.books.forEach(function (b) {
+      var k = BH.dupKeyOf(b);
+      if (!k) return;
+      if (!map[k]) { map[k] = []; order.push(k); }
+      map[k].push(b);
+    });
+    return order.map(function (k) { return map[k]; }).filter(function (g) { return g.length > 1; });
+  }
+  function renderDupGroups() {
+    var box = $('#dupScanBox');
+    if (!box) return;
+    var groups = dupGroups();
+    if (!groups.length) {
+      box.innerHTML = '<p class="io-note" style="margin-top:12px">No duplicates found — every book looks distinct.</p>';
+      return;
+    }
+    var removeCount = 0;
+    var html = groups.map(function (g) {
+      var sorted = dupOrder(g), keep = sorted[0], drop = sorted.slice(1);
+      removeCount += drop.length;
+      return '<div class="dup-group">' +
+        '<p class="dup-title"><b>' + esc(keep.title) + '</b>' + (keep.author ? ' — ' + esc(keep.author) : '') + '</p>' +
+        '<p class="dup-line keep">✓ রাখা হবে · Keep: ' + esc(keep.publisher || 'no publisher') +
+          ' <span class="dup-n">(' + dupFilled(keep) + ' fields)</span></p>' +
+        drop.map(function (d) {
+          return '<p class="dup-line drop">✕ সরানো হবে · Remove: ' + esc(d.publisher || 'no publisher') +
+            ' <span class="dup-n">(' + dupFilled(d) + ' fields)</span></p>';
+        }).join('') +
+        '</div>';
+    }).join('');
+    box.innerHTML = '<p class="dup-head"><b>' + bn(groups.length) + '</b> ' + (groups.length === 1 ? 'group' : 'groups') +
+      ' · <b>' + bn(removeCount) + '</b> ' + (removeCount === 1 ? 'copy' : 'copies') + ' to remove</p>' + html +
+      '<button class="btn danger wide" type="button" id="dupApply" style="margin-top:12px">Remove ' +
+      bn(removeCount) + ' duplicate ' + (removeCount === 1 ? 'copy' : 'copies') + '</button>';
+    var btn = box.querySelector('#dupApply');
+    if (btn) btn.addEventListener('click', function () { confirmDupRemove(groups); });
+  }
+  function confirmDupRemove(groups) {
+    var ids = [];
+    groups.forEach(function (g) {
+      dupOrder(g).slice(1).forEach(function (b) { ids.push(b.id); });
+    });
+    if (!ids.length) return;
+    sheet('Remove these duplicates?', bn(ids.length) + ' ' + (ids.length === 1 ? 'copy' : 'copies') +
+      ' will be removed from your library. This cannot be undone.', [
+      { label: 'Remove ' + bn(ids.length), kind: 'danger', run: function () {
+        S.books = S.books.filter(function (b) { return ids.indexOf(b.id) === -1; });
+        BH.rebuildIndex(); BH.save(true); renderAll(); renderDupGroups();
+        toast(bn(ids.length) + ' duplicate ' + (ids.length === 1 ? 'copy' : 'copies') + ' removed');
+      } },
+      { label: 'Cancel', kind: 'ghost' }
+    ]);
   }
 
   /* ---------------- datalists ---------------- */
@@ -4996,6 +5193,10 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
 
     /* results: open / toggle / more / author / publisher */
     document.addEventListener('click', function (e) {
+      if (ui.select && document.body.getAttribute('data-view') === 'books') {
+        var selCard = e.target.closest('#results .book');
+        if (selCard && selCard.dataset.id) { selToggle(selCard.dataset.id); return; }
+      }
       var statBtn = e.target.closest('[data-stat]');
       if (statBtn) { applyStat(statBtn.dataset.stat); return; }
       var moreBtn = e.target.closest('[data-more]');
@@ -5154,6 +5355,21 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     });
     $('#bulkPreview').addEventListener('click', bulkPreview);
     $('#bulkAdd').addEventListener('click', bulkAdd);
+
+    /* select and delete */
+    var selBarEl = $('#selBar');
+    if (selBarEl) selBarEl.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.id === 'selStart') { selBegin(); return; }
+      if (b.id === 'selAll') { selAllInView(); return; }
+      if (b.id === 'selDelete') { selAskDelete(); return; }
+      if (b.id === 'selCancel') { selEnd(); return; }
+    });
+
+    /* duplicates */
+    var dupFind = $('#dupFind');
+    if (dupFind) dupFind.addEventListener('click', renderDupGroups);
 
     /* backup */
     $('#exportBtn').addEventListener('click', exportJSON);
