@@ -2224,7 +2224,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     view: 'home',
     sub: 'unread',
     subArg: '',
-    q: '', field: 'all', read: 'all', letter: '', fic: '', lang: '', lentOnly: false, artSrc: 'status',
+    q: '', field: 'all', read: 'all', letter: '', fic: '', lang: '', lentOnly: false, artSrc: 'status', authorAuto: false,
     bLetter: '', bSort: 'title', limit: 60, bLimit: 60,
     editingId: null, mode: 'book', formFic: 'fiction', formStatus: 'unread',
     confirmedDup: false, pendingBook: null, importData: null
@@ -2723,6 +2723,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     $('#fYear').value = '';
     $('#fGenre').value = '';
     $('#fNotes').value = '';
+    ui.authorAuto = false;
     if (!keep) {
       $('#fAuthor').value = '';
       $('#fPublisher').value = '';
@@ -2753,6 +2754,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
 
   function fillForm(book) {
     ui.editingId = book.id;
+    ui.authorAuto = false;
     ui.confirmedDup = false;
     $('#fTitle').value = book.title;
     $('#fAuthor').value = book.author;
@@ -2794,6 +2796,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     var found = titleAuthorLookup(tf.value);
     if (!found) return;
     af.value = found;
+    ui.authorAuto = true;
     af.classList.remove('bad');
     if (note) note.textContent = 'Author filled from the book title. Change it if it is wrong.';
   }
@@ -3585,7 +3588,17 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       sugRender(t, $(m[0]), m[1]);
       /* a title the list knows fills the author as he types, so nothing is
          ever saved with a blank one; a name he typed is never overwritten */
-      if (e.type === 'input' && t.id === 'fTitle') fillAuthorFromTitle();
+      if (e.type === 'input' && t.id === 'fTitle') {
+        /* an author we filled for the old title belongs to that title, not to
+           the new one he is typing now */
+        if (ui.authorAuto) {
+          var afx = $('#fAuthor');
+          if (afx) { afx.value = ''; afx.classList.remove('bad'); }
+          ui.authorAuto = false;
+          var n2 = $('#authorAuto'); if (n2) n2.textContent = '';
+        }
+        fillAuthorFromTitle();
+      }
     }
     document.addEventListener('input', onEdit);
     document.addEventListener('focusin', onEdit);
@@ -3626,6 +3639,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
         }
         if (af && by && !af.value.trim()) {
           af.value = by;
+          ui.authorAuto = true;
           af.classList.remove('bad');
           sugMute = 1;
           try { af.dispatchEvent(new Event('input', { bubbles: true })); } finally { sugMute = 0; }
@@ -3652,7 +3666,27 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   /* ---------------- events ---------------- */
   function wire() {
     $$('.tabbar button').forEach(function (b) {
-      b.addEventListener('click', function () { setView(b.dataset.view); });
+      b.addEventListener('click', function () {
+        var want = b.dataset.view;
+        /* Add always starts a fresh form: a book opened for editing must not
+           leave its author behind for the next book */
+        if (want === 'add') {
+          if (ui.editingId) endEdit();
+          clearForm(false);
+          setView('add');
+          return;
+        }
+        /* All books always shows every book, whatever was searched or filtered */
+        if (want === 'books') {
+          ui.q = ''; ui.field = 'all'; ui.read = 'all'; ui.letter = '';
+          ui.fic = ''; ui.lang = ''; ui.lentOnly = false; ui.limit = 60;
+          var qi = $('#q');
+          if (qi) { qi.value = ''; }
+          var sw = $('#searchWrap');
+          if (sw) sw.classList.remove('has');
+        }
+        setView(want);
+      });
     });
 
     wireSug();
@@ -3786,6 +3820,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
 
     ['#fTitle', '#fAuthor', '#fPublisher', '#fGenre', '#fShelf', '#fLentTo'].forEach(function (sel) {
       $(sel).addEventListener('input', function () {
+        if (sel === '#fAuthor' && !sugMute) ui.authorAuto = false;
         $(sel).classList.remove('bad');
         if (sel === '#fAuthor' || sel === '#fTitle') { var an = $('#authorAuto'); if (an) an.textContent = ''; }
         checkDup();
