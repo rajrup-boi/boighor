@@ -4129,9 +4129,10 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
      this one is keyed by the exact title rows it carries. It is fetched once,
      after the first paint, so the page stays as light as it is now. */
   var PUBIDX = null;
+  var PUBIDX_WEIGHT = null;
   /* bump when the data file is replaced: the service worker keeps a cached
      copy of the old one under the plain name */
-  var PUBIDX_VER = '2';
+  var PUBIDX_VER = '3';
   var pubIdxState = 'idle';
   var titleRawsCache = null;
 
@@ -4142,6 +4143,15 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       if (!data || typeof data !== 'object') { pubIdxState = 'failed'; return; }
       PUBIDX = data;
       pubIdxState = 'ready';
+      /* how many titles each publisher appears on: the common ones come first
+         in the suggestion list, the rare ones stay findable by typing */
+      try {
+        var w = {}, kk;
+        var ix = data.index || {}, tio = data.titleOnlyIndex || {};
+        for (kk in ix) { if (ix.hasOwnProperty(kk) && ix[kk]) w[ix[kk]] = (w[ix[kk]] || 0) + 1; }
+        for (kk in tio) { if (tio.hasOwnProperty(kk) && tio[kk]) w[tio[kk]] = (w[tio[kk]] || 0) + 1; }
+        PUBIDX_WEIGHT = w;
+      } catch (e) { PUBIDX_WEIGHT = {}; }
       try {
         if (Array.isArray(data.publisherList) && data.publisherList.length) {
           window.BOOK_SUGGEST.publishers = data.publisherList;
@@ -4309,6 +4319,13 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       return;
     }
     var items = kind === 'titles' ? sugTitles(q) : sugMatch(sugIndexFor(kind), q, 8);
+    if (kind === 'publishers' && items.length > 1) {
+      items = items.map(function (it, i) {
+        return { it: it, i: i, w: (PUBIDX_WEIGHT && PUBIDX_WEIGHT[it.label]) || 0 };
+      }).sort(function (a, b) { return b.w - a.w || a.i - b.i; })
+        .slice(0, 6)
+        .map(function (x) { return x.it; });
+    }
     sugCache = { kind: kind, q: q, own: S.books.length, who: whoRaw, items: items };
     paintSugItems(box, items, input, kind);
   }
