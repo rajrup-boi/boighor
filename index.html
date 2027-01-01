@@ -1273,7 +1273,34 @@ body[data-view="home"] .head-stats { display: none; }
 .row-links { display: flex; justify-content: flex-end; padding: 0 0 8px; }
 .row-links.start { justify-content: flex-start; }
 .scan-row { margin: 0 0 10px; }
-.scan-row .filepick.scan { display: block; width: 100%; text-align: center; }
+.scan-row .filepick.scan { display: block; width: 100%; text-align: center; padding: 15px 12px; }
+.scan-row { margin: 0 0 14px; }
+.scan-lead { margin: 0 2px 8px; font-size: 13.5px; color: var(--muted); }
+.scan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.filepick.scan .scan-ico { display: block; font-size: 22px; line-height: 1.2; margin-bottom: 4px; }
+.filepick.scan .scan-t { display: block; font-size: 16px; font-weight: 700; color: #f5d0fe; }
+.filepick.scan .scan-s { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: #e9d5ff; opacity: .9; }
+.filepick.scan:active { background: rgba(60, 25, 100, .8); }
+
+.rv-card { margin: 12px 0 4px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(16, 8, 30, .72); }
+.rv-head { margin: 0 0 8px; font-size: 13.5px; color: var(--muted); }
+.rv-head b { color: var(--ink); }
+.rv-list { list-style: none; margin: 0; padding: 0; }
+.rv-row { display: flex; gap: 9px; padding: 9px 0; border-top: 1px solid rgba(216, 180, 254, .12); }
+.rv-row:first-child { border-top: 0; }
+.rv-tick { flex: 0 0 auto; padding-top: 3px; }
+.rv-tick input { width: 18px; height: 18px; accent-color: #a855f7; }
+.rv-fields { flex: 1 1 auto; min-width: 0; }
+.rv-fields input {
+  display: block; width: 100%; font: inherit; font-size: 14px; color: var(--ink);
+  background: rgba(10, 5, 22, .6); border: 1px solid var(--line); border-radius: 8px;
+  padding: 7px 9px; margin-bottom: 5px;
+}
+.rv-fields input.rv-author { font-size: 13px; color: var(--muted); }
+.rv-pub { display: block; font-size: 12px; color: var(--muted); margin: 1px 0 0; }
+.rv-flag { display: block; font-size: 12px; color: #fbbf24; margin-top: 4px; }
+.rv-raw { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+.rv-raw pre { white-space: pre-wrap; word-break: break-word; margin: 6px 0 0; font-size: 12px; line-height: 1.45; max-height: 180px; overflow: auto; }
 .scan-row .io-note { margin: 6px 2px 0; }
 .scan-row .io-note.bad { color: #fca5a5; }
 .imp-list li.chk { color: #fcd34d; }
@@ -1556,17 +1583,29 @@ main { padding-top: 8px; }
       <button type="button" class="btn ghost sm" id="addBack">&#8592; Back</button>
     </div>
     <h2 class="sec" id="formTitle">Add a book</h2>
+    <div class="scan-row" id="scanRow">
+      <p class="scan-lead">ছবি থেকে বই যোগ করুন · Add books from a photo</p>
+      <div class="scan-grid">
+        <label class="filepick scan" for="scanCamera">
+          <span class="scan-ico" aria-hidden="true">📷</span>
+          <span class="scan-t">ক্যামেরা</span>
+          <span class="scan-s">Take a photo</span>
+          <input id="scanCamera" type="file" accept="image/*" capture="environment">
+        </label>
+        <label class="filepick scan" for="scanGallery">
+          <span class="scan-ico" aria-hidden="true">🖼️</span>
+          <span class="scan-t">গ্যালারি</span>
+          <span class="scan-s">Choose a photo</span>
+          <input id="scanGallery" type="file" accept="image/*">
+        </label>
+      </div>
+      <p class="io-note" id="scanNote" hidden></p>
+      <div id="scanReview"></div>
+    </div>
     <div class="card">
       <div class="chiprow" id="modeChips" role="group" aria-label="What are you adding" style="padding:0 0 14px">
         <button class="chip" data-mode="book" aria-pressed="true" type="button">I own this book</button>
         <button class="chip" data-mode="wish" aria-pressed="false" type="button">I want to buy it</button>
-      </div>
-      <div class="scan-row" id="scanRow">
-        <label class="filepick scan" for="scanFile" id="scanPick">
-          <span id="scanLabel">📷 Scan a book cover</span>
-          <input id="scanFile" type="file" accept="image/*" capture="environment">
-        </label>
-        <p class="io-note" id="scanNote" hidden></p>
       </div>
       <form id="bookForm" autocomplete="off">
         <div class="field">
@@ -4387,19 +4426,144 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     }
   }
 
+  /* ---------- photo import ----------
+     One cover reads into the form. A shelf photo has several books in one
+     frame, so the same read also becomes a list of candidates: a row each, to
+     tick, correct or ignore, with everything read from the photo kept below. */
+  function scanCandidates(text) {
+    var lines = String(text || '').split(/\n+/).map(function (l) {
+      return l.replace(/[|_~^<>\[\]{}]/g, ' ').replace(/\s+/g, ' ').trim();
+    }).filter(function (l) { return l.length >= 3 && /[A-Za-z\u0980-\u09FF]/.test(l); });
+    var out = [], last = null, loose = 0, seen = {};
+    for (var i = 0; i < lines.length && out.length < 12; i++) {
+      var line = lines[i];
+      var t = ocrBest('titles', [line], 0.6);
+      var a = ocrBest('authors', [line], 0.68);
+      if (t && (!a || t.score >= a.score)) {
+        var meta = titleMetaFind(t.label, true, false) || {};
+        var key = sugNorm(t.label);
+        if (seen[key]) continue;
+        seen[key] = 1;
+        /* a shared title comes back with its edition year; the photo did not
+           say it, so leave it off the row he is about to tick */
+        var shown = t.label, ym = shown.match(/^(.*),\s*(1[5-9]\d\d|20\d\d)$/);
+        if (ym && line.indexOf(ym[2]) < 0) shown = ym[1];
+        last = { title: shown, author: meta.a || '', publisher: meta.p || '', raw: line, matched: true };
+        out.push(last);
+      } else if (a && last) {
+        /* the author line under a title is better evidence than the dataset's
+           guess for a title that several books share */
+        last.author = a.label;
+        last.raw += ' / ' + line;
+        /* the title under that author's own books, not a namesake's */
+        var mine = titlesByAuthor()[sugNorm(a.label)] || [];
+        var bestRow = null, bestSc = 0, head = last.raw.split(' / ')[0];
+        mine.forEach(function (row) {
+          var sc = diceScore(sugNorm(head), sugNorm(row.label));
+          if (sc > bestSc) { bestSc = sc; bestRow = row; }
+        });
+        if (bestRow && bestSc >= 0.62) last.title = bestRow.label;
+      } else if (!t && !a && line.length >= 5 && loose < 4) {
+        var key2 = sugNorm(line);
+        if (seen[key2]) continue;
+        seen[key2] = 1;
+        loose++;
+        last = { title: line, author: '', publisher: '', raw: line, matched: false };
+        out.push(last);
+      }
+    }
+    return out;
+  }
+
+  function renderScanReview(cands, rawText) {
+    var box = $('#scanReview');
+    if (!box) return;
+    if (!cands.length) {
+      box.innerHTML = '<p class="io-note bad">ছবিতে কিছু পড়া যায়নি · Nothing readable came off that photo. Type the book below, or try another photo.</p>' +
+        (rawText ? '<details class="rv-raw"><summary>ছবি থেকে পড়া লেখা · Text read from the photo</summary><pre>' + esc(String(rawText).slice(0, 2000)) + '</pre></details>' : '');
+      return;
+    }
+    var rows = cands.map(function (c, i) {
+      return '<li class="rv-row">' +
+        '<label class="rv-tick"><input type="checkbox" data-rv="' + i + '"' + (c.matched ? ' checked' : '') + ' aria-label="Add this book"></label>' +
+        '<div class="rv-fields">' +
+          '<input class="rv-title" data-rvt="' + i + '" type="text" value="' + esc(c.title) + '" aria-label="Book title">' +
+          '<input class="rv-author" data-rva="' + i + '" type="text" value="' + esc(c.author) + '" placeholder="Author" aria-label="Author">' +
+          (c.publisher ? '<span class="rv-pub">' + esc(c.publisher) + '</span>' : '') +
+          (c.matched ? '' : '<span class="rv-flag">মেলেনি · not matched — correct the text if you want it</span>') +
+        '</div></li>';
+    }).join('');
+    box.innerHTML = '<div class="rv-card">' +
+      '<p class="rv-head">ছবিতে পাওয়া বই · Books found in the photo: <b>' + cands.length + '</b></p>' +
+      '<ul class="rv-list">' + rows + '</ul>' +
+      '<div class="seg"><button class="chip" type="button" id="rvAdd">Add the ticked books</button>' +
+      '<button class="chip" type="button" id="rvClear">Clear</button></div>' +
+      '<details class="rv-raw"><summary>ছবি থেকে পড়া সব লেখা · All text read from the photo</summary><pre>' +
+      esc(String(rawText || '').slice(0, 2000)) + '</pre></details>' +
+      '</div>';
+    box.querySelectorAll('[data-rvt]').forEach(function (inp) {
+      inp.addEventListener('input', function () { cands[+inp.getAttribute('data-rvt')].title = inp.value; });
+    });
+    box.querySelectorAll('[data-rva]').forEach(function (inp) {
+      inp.addEventListener('input', function () { cands[+inp.getAttribute('data-rva')].author = inp.value; });
+    });
+    var add = box.querySelector('#rvAdd');
+    if (add) add.addEventListener('click', function () { addScanSelection(cands); });
+    var clr = box.querySelector('#rvClear');
+    if (clr) clr.addEventListener('click', function () {
+      box.innerHTML = '';
+      var n = $('#scanNote'); if (n) n.hidden = true;
+    });
+  }
+
+  function addScanSelection(cands) {
+    var box = $('#scanReview');
+    if (!box) return;
+    var added = 0, dups = 0;
+    box.querySelectorAll('[data-rv]').forEach(function (cb) {
+      if (!cb.checked) return;
+      var c = cands[+cb.getAttribute('data-rv')];
+      var title = (c && c.title ? c.title : '').trim();
+      if (!title) return;
+      var d = BH.findDuplicates(title, c.author || '', null);
+      if (d.owned.length) { dups++; return; }
+      var book = BH.cleanBook({ title: title, author: c.author || '', publisher: c.publisher || '', fic: 'unknown', status: 'unread' });
+      book.added = BH.nowISO();
+      S.books.push(book);
+      added++;
+    });
+    if (added) { BH.rebuildIndex(); BH.save(); renderAll(); }
+    toast(added
+      ? ('Added ' + added + (added === 1 ? ' book' : ' books') + (dups ? ' · ' + dups + ' already in the library' : ''))
+      : (dups ? 'Those are already in your library' : 'Nothing ticked'));
+    if (added) { box.innerHTML = ''; var n = $('#scanNote'); if (n) n.hidden = true; }
+  }
+
   function scanCover(file) {
-    var note = $('#scanNote'), lbl = $('#scanLabel');
+    var note = $('#scanNote');
     if (!file || ocrBusy) return;
     ocrBusy = true;
+    var review = $('#scanReview');
+    if (review) review.innerHTML = '';
     if (note) {
       note.hidden = false;
       note.classList.remove('bad');
-      note.innerHTML = 'Reading the cover\u2026 the first time also downloads the reading engine.' +
+      note.innerHTML = 'ছবি পড়া হচ্ছে\u2026 · Reading the photo\u2026 (the first time also downloads the reading engine)' +
         '<span class="loader-q">' + esc(READ_QUOTE.en) + ' · ' + esc(READ_QUOTE.by) + '</span>';
     }
-    if (lbl) lbl.textContent = 'Reading\u2026';
     ocrRun(file).then(function (text) {
-      scanFill(text);
+      var cands = scanCandidates(text);
+      if (cands.length === 1 && cands[0].matched) scanFill(text);
+      renderScanReview(cands, text);
+      if (note) {
+        if (cands.length > 1) {
+          note.hidden = false;
+          note.classList.remove('bad');
+          note.textContent = 'ছবিতে ' + cands.length + 'টি বই পাওয়া গেছে — নিচে দেখে টিক দিন। · ' + cands.length + ' books found — tick the ones to add.';
+        } else {
+          note.hidden = true;
+        }
+      }
     }).catch(function (e) {
       if (note) {
         note.hidden = false; note.classList.add('bad');
@@ -4409,7 +4573,6 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       }
     }).then(function () {
       ocrBusy = false;
-      if (lbl) lbl.textContent = '📷 Scan a book cover';
     });
   }
 
@@ -4827,7 +4990,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
        Library) opens it; the tab bar keeps its own handler above */
     document.addEventListener('click', function (e) {
       var dv = e.target.closest('[data-view]');
-      if (!dv || dv.closest('.tabbar')) return;
+      if (!dv || dv === document.body || dv === document.documentElement || dv.closest('.tabbar')) return;
       setView(dv.getAttribute('data-view'));
     });
 
@@ -4956,19 +5119,14 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       if (e.key === 'Enter') { e.preventDefault(); trySave(ui.mode === 'book'); }
     });
 
-    var scanPick = $('#scanPick');
-    if (scanPick) scanPick.addEventListener('click', function () {
-      var note = $('#scanNote');
-      if (!note || !note.hidden) return;
-      note.hidden = false;
-      note.classList.remove('bad');
-      note.textContent = 'First time: downloads about 25 MB of reading data, then it is kept on the phone.';
-    });
-    var scanFile = $('#scanFile');
-    if (scanFile) scanFile.addEventListener('change', function (e) {
-      var f = e.target.files && e.target.files[0];
-      if (f) scanCover(f);
-      e.target.value = '';
+    ['#scanCamera', '#scanGallery'].forEach(function (sel) {
+      var inp = $(sel);
+      if (!inp) return;
+      inp.addEventListener('change', function (e) {
+        var f = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (f) scanCover(f);
+      });
     });
 
     $('#cancelEditBtn').addEventListener('click', function () {
