@@ -1367,6 +1367,16 @@ main { padding-top: 8px; }
 }
 .chiprow > * { flex: 0 0 auto; }
 #homeIdle .home-line { margin: 12px 0 12px; }
+/* the category rides on every card; when it is not known the card says so */
+.book .tag.fic { background: rgba(56, 189, 248, .16); color: #bae6fd; }
+.book .tag.fic.set-cat {
+  border: 1px dashed rgba(186, 230, 253, .6);
+  color: #bae6fd;
+  background: rgba(12, 74, 110, .42);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
 /* a book saved without an author says so, and one tap opens the form on it */
 .book .bauthor.add-author {
   display: inline-block;
@@ -2123,6 +2133,9 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     if (b.year) tags.push('<span class="tag">' + esc(b.year) + '</span>');
     if (b.lang !== 'বাংলা') tags.push('<span class="tag">' + esc(LANG_LABEL[b.lang] || b.lang) + '</span>');
     if (b.lentTo) tags.push('<span class="tag lent">Lent to ' + esc(b.lentTo) + '</span>');
+    if (b.fic === 'fiction') tags.push('<span class="tag fic">Fiction</span>');
+    else if (b.fic === 'nonfiction') tags.push('<span class="tag fic">Non-fiction</span>');
+    else tags.push('<button type="button" class="tag fic set-cat" data-act="set-category" data-id="' + esc(b.id) + '">Set category</button>');
     return '<article class="book" data-id="' + esc(b.id) + '" style="--c:' + c + '">' +
       '<div class="spine"></div>' +
       '<div class="binfo">' +
@@ -2852,6 +2865,12 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     }
     var isEdit = !!ui.editingId;
     if (!v.title) { $('#fTitle').classList.add('bad'); $('#fTitle').focus(); toast('Enter the book title'); return; }
+    /* the title list supplies the author he did not type; the category is his
+       own choice and is now shown on every card */
+    if (authorIsBlank(v.author)) {
+      var autoAuthor = titleAuthorLookup(v.title);
+      if (autoAuthor) { v.author = autoAuthor; $('#fAuthor').value = autoAuthor; }
+    }
     $('#fTitle').classList.remove('bad');
     $('#fAuthor').classList.remove('bad');
 
@@ -2914,7 +2933,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       S.books.push(b);
       added++;
     });
-    var filled = fillMissingAuthors();
+    var filled = fillMissingDetails();
     BH.rebuildIndex(); BH.save(); renderAll();
     if (filled) toast('Filled in the author for ' + bn(filled) + (filled === 1 ? ' book' : ' books') + ' from the title list');
     $('#bulkText').value = '';
@@ -3412,44 +3431,45 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   /* the author the dataset gives for a title. Used to fill an old book that was
      saved without one. Exact title match only: a wrong author is worse than an
      empty field. Where several rows share a title, the most common author wins. */
-  var titleAuthorMapCache = null;
-  function titleAuthorMap() {
-    if (titleAuthorMapCache) return titleAuthorMapCache;
-    var rows = sugIndexFor('titles').rows, best = {};
+  var titleMetaCache = null;
+  function titleMetaMap() {
+    if (titleMetaCache) return titleMetaCache;
+    var rows = sugIndexFor('titles').rows, tally = {}, out = {};
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
-      if (!r.extra) continue;
-      var a = String(r.extra).trim();
-      if (!a || authorIsBlank(a)) continue;
       var k = sugNorm(r.label);
       if (!k) continue;
-      var slot = best[k] || (best[k] = { a: a, n: 0, seen: {} });
-      var n = (slot.seen[a] = (slot.seen[a] || 0) + 1);
+      var slot = out[k] || (out[k] = { a: '', n: 0, cat: '' });
+      if (!slot.cat && r.cat) slot.cat = r.cat;
+      var a = String(r.extra || '').trim();
+      if (!a || authorIsBlank(a)) continue;
+      var t = tally[k] || (tally[k] = {});
+      var n = (t[a] = (t[a] || 0) + 1);
       if (n > slot.n) { slot.n = n; slot.a = a; }
     }
-    var out = {};
-    Object.keys(best).forEach(function (k) { out[k] = best[k].a; });
-    titleAuthorMapCache = out;
+    titleMetaCache = out;
     return out;
   }
 
   function titleAuthorLookup(title) {
     var nq = sugNorm(title);
     if (!nq) return '';
-    return titleAuthorMap()[nq] || '';
+    var m = titleMetaMap()[nq];
+    return m ? m.a : '';
   }
 
   /* books saved before their author was known (blank, or the "Unknown" the
      bulk paste writes) pick the author up from the title list on their own.
      An author he saved is never touched. */
-  function fillMissingAuthors() {
-    var need = S.books.filter(function (b) { return authorIsBlank(b.author); });
-    if (!need.length) return 0;
-    var map = titleAuthorMap(), n = 0;
-    need.forEach(function (b) {
-      var a = map[sugNorm(b.title)];
-      if (!a) return;
-      b.author = a;
+  function fillMissingDetails() {
+    var need = S.books.some(function (b) { return authorIsBlank(b.author); });
+    if (!need) return 0;
+    var map = titleMetaMap(), n = 0;
+    S.books.forEach(function (b) {
+      if (!authorIsBlank(b.author)) return;
+      var m = map[sugNorm(b.title)];
+      if (!m || !m.a) return;
+      b.author = m.a;
       b.updated = BH.nowISO();
       n++;
     });
@@ -3676,6 +3696,17 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
         var id = actBtn.dataset.id;
         var act = actBtn.dataset.act;
         if (act === 'toggle') { toggleStatus(id); return; }
+        if (act === 'set-category') {
+          var bcat = S.books.find(function (x) { return x.id === id; });
+          if (bcat) {
+            fillForm(bcat);
+            setTimeout(function () {
+              var blk = $('#ficBlock');
+              if (blk) { try { blk.scrollIntoView({ block: 'center' }); } catch (err) {} }
+            }, 220);
+          }
+          return;
+        }
         if (act === 'set-author') {
           var bset = S.books.find(function (x) { return x.id === id; });
           if (bset) {
@@ -3885,7 +3916,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   /* ---------------- boot ---------------- */
   function boot() {
     BH.load();
-    var filledAuthors = fillMissingAuthors();
+    var filledAuthors = fillMissingDetails();
     syncChips();
     setMode('book');
     renderAll();
