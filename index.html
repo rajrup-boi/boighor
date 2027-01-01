@@ -1528,6 +1528,7 @@ main { padding-top: 8px; }
           <label for="fPublisher">Publisher <span class="opt">(optional)</span></label>
           <input id="fPublisher" name="publisher" type="text" placeholder="e.g. Ananda Publishers" list="dlPublisher" enterkeyhint="next" autocomplete="off">
           <div class="sugg" id="pubSugg" hidden></div>
+          <p class="auto-note" id="pubAuto"></p>
           <datalist id="dlPublisher"></datalist>
         </div>
 
@@ -2263,7 +2264,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     view: 'home',
     sub: 'unread',
     subArg: '',
-    q: '', field: 'all', read: 'all', letter: '', fic: '', lang: '', lentOnly: false, artSrc: 'status', authorAuto: false, authorManual: false, ficTouched: false, langTouched: false,
+    q: '', field: 'all', read: 'all', letter: '', fic: '', lang: '', lentOnly: false, artSrc: 'status', authorAuto: false, authorManual: false, pubAuto: false, pubManual: false, ficTouched: false, langTouched: false,
     bLetter: '', bSort: 'title', limit: 60, bLimit: 60,
     editingId: null, mode: 'book', formFic: 'fiction', formStatus: 'unread',
     confirmedDup: false, pendingBook: null, importData: null
@@ -2837,6 +2838,8 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     $('#fNotes').value = '';
     ui.authorAuto = false;
     ui.authorManual = false;
+    ui.pubAuto = false;
+    ui.pubManual = false;
     if (!keep) {
       $('#fAuthor').value = '';
       $('#fPublisher').value = '';
@@ -2874,6 +2877,8 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     ui.editingId = book.id;
     ui.authorAuto = false;
     ui.authorManual = !authorIsBlank(book.author);
+    ui.pubAuto = false;
+    ui.pubManual = !!String(book.publisher || '').trim();
     ui.confirmedDup = false;
     $('#fTitle').value = book.title;
     $('#fAuthor').value = book.author;
@@ -2919,7 +2924,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     var found = titleMetaFind(wantTitle, !!ui.editingId);
     /* the same row that gives the author also gives the category and the
        language, so all three land together and none of them is left behind */
-    if (found) applyBookMeta(found);
+    if (found) { applyBookMeta(found); fillPublisherFromTitle(found); }
     /* an author he typed for this book is his; one left over from the last
        book is not, and must not stop the lookup */
     if (ui.authorManual) return;
@@ -2932,7 +2937,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       authorDeepTimer = setTimeout(function () {
         if (!authorIsBlank(af.value) || tf.value !== wantTitle) return;
         var deep = titleMetaFind(wantTitle, true);
-        if (deep) applyBookMeta(deep);
+        if (deep) { applyBookMeta(deep); fillPublisherFromTitle(deep); }
         var deepName = deep && deep.a ? deep.a : '';
         if (!deepName) {
           if (note) note.textContent = 'Not in the title list \u2014 type two letters of the author and pick the name.';
@@ -3413,7 +3418,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
         });
       }
       var loose = sugLoose(looseSrc);
-      return { label: p[0], keys: keys, extra: p[1] || '', loose: loose.length >= 4 ? loose : '', by: null, cat: skipExtraKey ? (p[3] || '') : '' };
+      return { label: p[0], raw: row, keys: keys, extra: p[1] || '', loose: loose.length >= 4 ? loose : '', by: null, cat: skipExtraKey ? (p[3] || '') : '' };
     });
   }
 
@@ -3574,6 +3579,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     sugTitleMap = null;
     titleMetaCache = null;
     titleKeysCache = null;
+    titleRawsCache = null;
     return sugMerged[kind];
   }
 
@@ -3625,7 +3631,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       var r = rows[i];
       var k = sugNorm(r.label);
       if (!k) continue;
-      var slot = out[k] || (out[k] = { a: '', n: 0, cat: '', l: '' });
+      var slot = out[k] || (out[k] = { a: '', n: 0, cat: '', l: '', raw: r.raw });
       if (!slot.l) slot.l = r.label;
       if (!slot.cat && r.cat) slot.cat = r.cat;
       var a = String(r.extra || '').trim();
@@ -3643,12 +3649,13 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
         var rk = row2.keys[j2];
         if (!rk || rk === k2) continue;
         var slot2 = out[rk];
-        if (!slot2) out[rk] = { a: out[k2].a, n: out[k2].n, cat: out[k2].cat, l: out[k2].l };
+        if (!slot2) out[rk] = { a: out[k2].a, n: out[k2].n, cat: out[k2].cat, l: out[k2].l, raw: out[k2].raw };
         else if (!slot2.a) { slot2.a = out[k2].a; slot2.n = out[k2].n; slot2.cat = slot2.cat || out[k2].cat; slot2.l = slot2.l || out[k2].l; }
       }
     }
     titleMetaCache = out;
     titleKeysCache = null;
+    titleRawsCache = null;
     return out;
   }
 
@@ -3773,6 +3780,92 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       if (t.indexOf(NONFIC_WORDS[i]) !== -1) return 'nonfiction';
     }
     return 'fiction';
+  }
+
+  /* ---------------- publisher index ----------------
+     A separate file next to the page: the dataset itself has no publisher, and
+     this one is keyed by the exact title rows it carries. It is fetched once,
+     after the first paint, so the page stays as light as it is now. */
+  var PUBIDX = null;
+  var pubIdxState = 'idle';
+  var titleRawsCache = null;
+
+  function loadPublisherIndex() {
+    if (pubIdxState !== 'idle') return;
+    pubIdxState = 'loading';
+    function ready(data) {
+      if (!data || typeof data !== 'object') { pubIdxState = 'failed'; return; }
+      PUBIDX = data;
+      pubIdxState = 'ready';
+      try {
+        if (Array.isArray(data.publisherList) && data.publisherList.length) {
+          window.BOOK_SUGGEST.publishers = data.publisherList;
+          if (SUG) SUG.publishers = sugIndex(data.publisherList);
+          sugMerged.publishers = null;
+        }
+      } catch (e) {}
+      try { fillPublisherFromTitle(titleMetaFind($('#fTitle').value, true)); } catch (e) {}
+    }
+    try {
+      fetch('publisher-index.json', { cache: 'force-cache' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(ready)
+        .catch(function () { pubIdxState = 'failed'; });
+    } catch (e) { pubIdxState = 'failed'; }
+  }
+
+  /* every dataset row that carries this title, so the publisher can come from
+     the row the author came from or from a sibling row */
+  function rawsForLabel(label) {
+    if (!titleRawsCache) {
+      var rows = sugIndexFor('titles').rows, m = {};
+      for (var i = 0; i < rows.length; i++) {
+        var k = sugNorm(rows[i].label);
+        if (!k || !rows[i].raw) continue;
+        (m[k] = m[k] || []).push(rows[i].raw);
+      }
+      titleRawsCache = m;
+    }
+    return titleRawsCache[sugNorm(label)] || [];
+  }
+
+  /* the publisher the index gives for a resolved title: the author-verified
+     entry first, the weaker title-only one as a marked suggestion */
+  function publisherForLabel(label) {
+    if (!PUBIDX || !label) return null;
+    var raws = rawsForLabel(label), i;
+    for (i = 0; i < raws.length; i++) {
+      var sure = PUBIDX.index && PUBIDX.index[raws[i]];
+      if (sure) return { name: sure, sure: true };
+    }
+    for (i = 0; i < raws.length; i++) {
+      var soft = PUBIDX.titleOnlyIndex && PUBIDX.titleOnlyIndex[raws[i]];
+      if (soft) return { name: soft, sure: false };
+    }
+    return null;
+  }
+
+  /* he types the publisher himself, so his text always wins; an edit never
+     overwrites what he saved */
+  function fillPublisherFromTitle(meta) {
+    var pf = $('#fPublisher'), note = $('#pubAuto');
+    if (!pf || !meta || !meta.l) return;
+    if (ui.pubManual) return;
+    if (pf.value.trim() && !ui.pubAuto) return;
+    if (ui.editingId && !ui.pubAuto && pf.value.trim()) return;
+    if (!PUBIDX) return;
+    var hit = publisherForLabel(meta.l);
+    if (!hit) return;
+    if (pf.value === hit.name && ui.pubAuto) return;
+    pf.value = hit.name;
+    ui.pubAuto = true;
+    pf.classList.remove('bad');
+    if (note) {
+      note.textContent = hit.sure
+        ? 'Publisher from the book list. Change it if it is wrong.'
+        : 'Likely publisher \u2014 check it against your copy.';
+    }
+    checkDup();
   }
 
   function applyBookMeta(m) {
@@ -3936,6 +4029,12 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
           ui.authorAuto = false;
           var n2 = $('#authorAuto'); if (n2) n2.textContent = '';
         }
+        if (ui.pubAuto) {
+          var pfx = $('#fPublisher');
+          if (pfx) pfx.value = '';
+          ui.pubAuto = false;
+          var pn2 = $('#pubAuto'); if (pn2) pn2.textContent = '';
+        }
         fillAuthorFromTitle();
       }
     }
@@ -3984,6 +4083,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
           try { af.dispatchEvent(new Event('input', { bubbles: true })); } finally { sugMute = 0; }
           hideSug(null);
         }
+        fillPublisherFromTitle(titleMetaFind(picked, true));
         /* the book carries its own kind, so he never has to pick it */
         if (cat && !ui.editingId) {
           ui.formFic = cat === 'f' ? 'fiction' : 'nonfiction';
@@ -4177,6 +4277,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     ['#fTitle', '#fAuthor', '#fPublisher', '#fGenre', '#fShelf', '#fLentTo'].forEach(function (sel) {
       $(sel).addEventListener('input', function () {
         if (sel === '#fAuthor' && !sugMute) { ui.authorAuto = false; ui.authorManual = true; }
+        if (sel === '#fPublisher' && !sugMute) { ui.pubAuto = false; ui.pubManual = true; var pn = $('#pubAuto'); if (pn) pn.textContent = ''; }
         $(sel).classList.remove('bad');
         if (sel === '#fAuthor' || sel === '#fTitle') { var an = $('#authorAuto'); if (an) an.textContent = ''; }
         checkDup();
@@ -4313,6 +4414,11 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   function boot() {
     navStart();
     BH.load();
+    /* the publisher index is a second file: fetched after the first paint */
+    setTimeout(loadPublisherIndex, 1200);
+    document.addEventListener('focusin', function (e) {
+      if (e.target && (e.target.id === 'fTitle' || e.target.id === 'fPublisher')) loadPublisherIndex();
+    }, true);
     var filledAuthors = fillMissingDetails();
     syncChips();
     setMode('book');
