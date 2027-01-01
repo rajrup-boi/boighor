@@ -821,7 +821,7 @@ main { position: relative; z-index: 1; }
 .stat .go { float: right; color: var(--muted); font-size: 15px; line-height: 1; margin-top: 2px; }
 
 /* keep every filter chip visible at phone width instead of hiding the last one */
-#fieldChips, #readChips, #ficChips, #statusChips, #modeChips, #sortChips {
+#readChips, #ficChips, #statusChips, #modeChips, #sortChips {
   flex-wrap: wrap;
   overflow-x: visible;
 }
@@ -1327,7 +1327,7 @@ main { padding-top: 8px; }
   .head-stats .stat-pill { padding: 2px 8px; }
 }
 
-/* ================= v11: search field and its chips are separate rows ================= */
+/* ================= v11: search field and the rows under it are separate ================= */
 /* the bar scrolls with the page: nothing sits over the content any more */
 .app-head { position: relative; top: auto; }
 /* the field owns its height: no fixed box the input can spill out of */
@@ -1356,8 +1356,8 @@ main { padding-top: 8px; }
 .searchbox:focus-within { border-color: rgba(168, 85, 247, .75); box-shadow: 0 0 0 2px rgba(131, 58, 180, .16); }
 .searchbox .mag { left: 13px; }
 .searchbox .clr { right: 8px; }
-/* the chips get their own row, wrap instead of climbing into the field */
-#fieldChips, .chiprow {
+/* chip rows wrap instead of climbing into the field above them */
+.chiprow {
   display: flex;
   flex-wrap: wrap;
   overflow: visible;
@@ -1414,12 +1414,6 @@ main { padding-top: 8px; }
       <input id="q" type="search" autocomplete="off" spellcheck="false"
              placeholder="Search your shelf, or any book" aria-label="Search">
       <button class="clr" id="qClear" type="button" aria-label="Clear">✕</button>
-    </div>
-    <div class="chiprow" id="fieldChips" role="group" aria-label="Where to search">
-      <button class="chip" data-field="all" aria-pressed="true" type="button">All fields</button>
-      <button class="chip" data-field="title" aria-pressed="false" type="button">Title</button>
-      <button class="chip" data-field="author" aria-pressed="false" type="button">Author</button>
-      <button class="chip" data-field="publisher" aria-pressed="false" type="button">Publisher</button>
     </div>
     <div id="authorBanner"></div>
     <div id="homeIdle">
@@ -2470,9 +2464,6 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   }
 
   function renderSearch() {
-    $$('#fieldChips .chip').forEach(function (c) {
-      c.setAttribute('aria-pressed', String(c.dataset.field === ui.field));
-    });
     paintScene();
 
     /* the wishlist is its own list, not a slice of the library */
@@ -3596,21 +3587,18 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     var q = $('#q');
     q.addEventListener('input', function () {
       ui.q = q.value;
+      ui.field = 'all';   /* search always looks at title, author and publisher together */
       ui.limit = 60;
       $('#searchWrap').classList.toggle('has', !!q.value);
       if (ui.view === 'home') renderQuick(); else renderSearch();
     });
     $('#qClear').addEventListener('click', function () {
-      q.value = ''; ui.q = ''; ui.limit = 60;
+      q.value = ''; ui.q = ''; ui.field = 'all'; ui.limit = 60;
       $('#searchWrap').classList.remove('has');
       if (ui.view === 'home') renderQuick(); else renderSearch();
       q.focus();
     });
 
-    $('#fieldChips').addEventListener('click', function (e) {
-      var c = e.target.closest('.chip'); if (!c) return;
-      ui.field = c.dataset.field; ui.artSrc = 'field'; ui.limit = 60; if (ui.view === 'home') renderQuick(); else renderSearch();
-    });
     document.addEventListener('click', function (e) {
       var sub = e.target.closest('[data-sub]');
       if (!sub) return;
