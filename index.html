@@ -1429,6 +1429,7 @@ main { padding-top: 8px; }
 
 /* ---------- home: line + small donut ---------- */
 .home-line { margin: 4px 0 12px; font-size: 14px; line-height: 1.45; color: #f4f0ff; text-shadow: 0 1px 4px rgba(0,0,0,.65); padding: 7px 11px; border-radius: 12px; background: rgba(12,6,24,.42); border: 1px solid rgba(216,180,254,.16); backdrop-filter: blur(6px); }
+.home-line.quiet { margin: 2px 2px 8px; padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; font-size: 13.5px; color: var(--muted); text-shadow: 0 1px 4px rgba(0,0,0,.6); }
 #homeIdle[hidden] { display: none; }
 .auto-note { margin: 7px 2px 0; font-size: 12.5px; color: var(--muted); min-height: 1px; }
 
@@ -2697,25 +2698,15 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   }
 
   function homeLine() {
-    var c = BH.counts();
-    function books(n) { return n + (n === 1 ? ' book' : ' books'); }
-    if (!S.books.length) {
-      if (S.wishes.length) {
-        return 'Your shelf is still empty. ' + books(S.wishes.length).replace(' books', ' book' + (S.wishes.length === 1 ? '' : 's')) +
-          ' on the wishlist, waiting to be bought.';
-      }
-      return 'No books yet. Add the first one and this page starts filling up.';
-    }
-    var bits = [books(c.total)];
-    if (c.read) bits.push(c.read + ' finished');
-    if (c.reading) bits.push(c.reading + ' on the go');
-    var line = 'You have ' + bits.join(', ') + '.';
     var reading = S.books.filter(function (b) { return b.status === 'reading'; });
-    if (reading.length) line += ' Reading now: ' + reading[0].title + '.';
-    else if (c.unread) line += ' ' + c.unread + ' still unread.';
-    else line += ' Every one of them read.';
-    return line;
+    if (reading.length) {
+      return 'Reading now: ' + reading[0].title +
+        (reading.length > 1 ? ' +' + (reading.length - 1) + ' more' : '') + '.';
+    }
+    if (!S.books.length) return 'No books yet. Add the first one and this page starts filling up.';
+    return 'Nothing marked as reading right now.';
   }
+
 
   /* One fixed line about why reading is worth it: Francis Bacon, Of Studies.
      The English is his own sentence, checked in the Project Gutenberg text of
@@ -2741,7 +2732,11 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     var h = $('#homeNumbers');
     if (h) h.innerHTML = numbersHTML();
     var line = $('#homeLine');
-    if (line) line.textContent = homeLine();
+    if (line) {
+      var txt = homeLine();
+      line.textContent = txt;
+      line.classList.toggle('quiet', txt.indexOf('Reading now:') !== 0);
+    }
   }
 
   /* the search screen shows nothing but the art until he types */
