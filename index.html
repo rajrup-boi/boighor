@@ -1327,6 +1327,47 @@ main { padding-top: 8px; }
   .head-stats .stat-pill { padding: 2px 8px; }
 }
 
+/* ================= v11: search field and its chips are separate rows ================= */
+/* the bar scrolls with the page: nothing sits over the content any more */
+.app-head { position: relative; top: auto; }
+/* the field owns its height: no fixed box the input can spill out of */
+.searchbox {
+  height: auto;
+  min-height: 44px;
+  margin: 10px 0 0;
+  padding: 0;
+  border-radius: 14px;
+  background: rgba(20, 10, 36, .46);
+  border: 1px solid rgba(216, 180, 254, .18);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.searchbox input {
+  display: block;
+  width: 100%;
+  height: 42px;
+  padding: 0 46px 0 40px;
+  line-height: 42px;
+  font-size: 14px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+}
+.searchbox input:focus { background: rgba(30, 15, 54, .55); border: 0; box-shadow: none; }
+.searchbox:focus-within { border-color: rgba(168, 85, 247, .75); box-shadow: 0 0 0 2px rgba(131, 58, 180, .16); }
+.searchbox .mag { left: 13px; }
+.searchbox .clr { right: 8px; }
+/* the chips get their own row, wrap instead of climbing into the field */
+#fieldChips, .chiprow {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: visible;
+  gap: 6px;
+  padding: 10px 0 0;
+  margin: 0;
+}
+.chiprow > * { flex: 0 0 auto; }
+#homeIdle .home-line { margin: 12px 0 12px; }
+
 /* ---------- home: line + small donut ---------- */
 .home-line { margin: 4px 0 12px; font-size: 14px; line-height: 1.45; color: #f4f0ff; text-shadow: 0 1px 4px rgba(0,0,0,.65); padding: 7px 11px; border-radius: 12px; background: rgba(12,6,24,.42); border: 1px solid rgba(216,180,254,.16); backdrop-filter: blur(6px); }
 #homeIdle[hidden] { display: none; }
