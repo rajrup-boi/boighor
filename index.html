@@ -1227,6 +1227,8 @@ body[data-view="home"] .head-stats { display: none; }
 .scan-row .filepick.scan { display: block; width: 100%; text-align: center; }
 .scan-row .io-note { margin: 6px 2px 0; }
 .scan-row .io-note.bad { color: #fca5a5; }
+.imp-list li.chk { color: #fcd34d; }
+.imp-list li.chk .warnline { font-size: 11.5px; }
 .scan-picks { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
 #searchHead[hidden] { display: none !important; }
 .row-links .btn.sm { min-width: 0; padding: 7px 13px; font-size: 13px; }
@@ -1620,13 +1622,14 @@ main { padding-top: 8px; }
       </form>
     </div>
 
-    <h2 class="sec">Add many at once</h2>
-    <div class="card">
+    <h2 class="sec">Import a list</h2>
+    <div class="card" id="importCard">
       <p class="hintline" style="margin:0 0 10px">
-        One book per line — <b>title | author | publisher</b>, with a pipe between the parts.
-        A title on its own is fine too. You can paste 50–100 lines here.
+        Paste rows straight out of a spreadsheet: <b>title, author, publisher</b> in columns.
+        Tabs, commas, pipes or several spaces all work, and a row number in front is fine.
+        You can paste hundreds of rows at once.
       </p>
-      <button class="filepick" type="button" id="bulkToggle">Paste a list of books</button>
+      <button class="filepick" type="button" id="bulkToggle">Import a list of books</button>
       <div class="bulk-wrap" id="bulkWrap">
         <div class="field" style="margin-top:12px">
           <label for="bulkText">Paste the lines here</label>
@@ -1646,7 +1649,8 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
   <!-- ============ LIBRARY ============ -->
   <section class="view" id="view-browse">
     <div class="row-links">
-      <button type="button" class="btn ghost sm" data-view="backup">Backup &amp; data</button>
+      <button type="button" class="btn ghost sm" id="libImport">Import a list</button>
+      <button type="button" class="btn ghost sm" data-view="backup" style="margin-left:8px">Backup &amp; data</button>
     </div>
     <h2 class="sec">Library overview</h2>
     <div class="card" id="pieCard">
@@ -3083,49 +3087,241 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   }
 
   /* ---------------- bulk add ---------------- */
+  /* Rows pasted out of a spreadsheet or a table: tabs, commas, pipes, or runs
+     of spaces between the columns, with or without a leading row number in
+     Bengali or Latin digits. A quoted cell may contain the separator. */
+  var BN_DIGITS = '\u09e6\u09e7\u09e8\u09e9\u09ea\u09eb\u09ec\u09ed\u09ee\u09ef';
+
+  function splitCells(line) {
+    var cells;
+    if (line.indexOf('\t') !== -1) {
+      cells = line.split('\t');
+    } else if (line.indexOf('|') !== -1) {
+      cells = line.split('|');
+    } else if ((line.match(/,/g) || []).length >= 1) {
+      cells = [];
+      var cur = '', q = false;
+      for (var i = 0; i < line.length; i++) {
+        var ch = line[i];
+        if (ch === '"') { q = !q; continue; }
+        if (ch === ',' && !q) { cells.push(cur); cur = ''; continue; }
+        cur += ch;
+      }
+      cells.push(cur);
+    } else if (/\s{2,}/.test(line)) {
+      cells = line.split(/\s{2,}/);
+    } else {
+      cells = [line];
+    }
+    return cells.map(function (c) {
+      return String(c).replace(/^["'\u201c\u2018\s]+|["'\u201d\u2019\s]+$/g, '').trim();
+    });
+  }
+
+  var ROWNO_ONLY = new RegExp('^[0-9' + BN_DIGITS + ']{1,4}[.)\\-:]?$');
+  var ROWNO_HEAD = new RegExp('^[0-9' + BN_DIGITS + ']{1,4}\s*[.)\\-:]\s+');
+  var HEADER_WORDS = /(title|book name|author|editor|publisher|বইয়ের|নাম|লেখক|লিখক|সম্পাদক|প্রকাশক|প্রকাশ)/i;
+
+  function cleanTitleCell(cell, hadNumberCell) {
+    cell = String(cell || '').trim();
+    if (ROWNO_ONLY.test(cell) && hadNumberCell) return '';
+    cell = cell.replace(ROWNO_HEAD, '').trim();
+    return cell;
+  }
+
   function parseBulk(text) {
-    return String(text || '').split(/\r?\n/).map(function (line) {
-      line = line.trim();
-      if (!line) return null;
-      var parts = line.split(/\s*[|\t]\s*|\s+—\s+|\s+-\s+/).map(function (s) { return s.trim(); }).filter(function (s, i) { return i === 0 || s; });
-      if (!parts[0]) return null;
-      return { title: parts[0], author: parts[1] || '', publisher: parts[2] || '' };
-    }).filter(Boolean);
+    var raw = String(text || '').split(/\r?\n/);
+    var lines = [];
+    /* a title split across two lines arrives as a line with no columns at all:
+       it belongs to the row above it, not to a row of its own */
+    for (var li = 0; li < raw.length; li++) {
+      var l = raw[li].replace(/\u00a0/g, ' ').trim();
+      if (!l) continue;
+      var noCols = l.indexOf('\t') === -1 && l.indexOf('|') === -1 && !/\s{2,}/.test(l) && l.indexOf(',') === -1;
+      if (noCols && lines.length) { lines[lines.length - 1] += ' ' + l; continue; }
+      lines.push(l);
+    }
+    var out = [];
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) continue;
+      var cells = splitCells(line);
+      /* a header row from the spreadsheet is not a book */
+      if (cells.length > 1 && HEADER_WORDS.test(cleanOcr(cells[0])) && HEADER_WORDS.test(cleanOcr(cells[1] || ''))) continue;
+      var hadNum = cells.length > 1 && ROWNO_ONLY.test(cells[0]);
+      if (hadNum) cells = cells.slice(1);
+      var title = cleanTitleCell(cells[0], hadNum);
+      if (!title) continue;
+      out.push({
+        title: title,
+        author: (cells[1] || '').trim(),
+        publisher: (cells[2] || '').trim()
+      });
+    }
+    return out;
+  }
+
+  /* text that came through a scan or a copy is dirty: stray symbols, a digit
+     wedged inside a Bengali word, line breaks inside one field, doubled
+     spaces. Clean it before anything else looks at it. */
+  function cleanOcr(s) {
+    s = String(s == null ? '' : s).replace(/[\r\n\t]+/g, ' ');
+    try { s = s.replace(/[^\p{L}\p{M}\p{N}\s.,'\u2019\-\u2013:;()&]/gu, ' '); }
+    catch (e) { s = s.replace(/[^0-9A-Za-z\u0980-\u09FF\s.,'\u2019\-\u2013:;()&]/g, ' '); }
+    s = s.replace(/([\u0980-\u09FF])[0-9\u09e6-\u09ef]+(?=[\u0980-\u09FF])/g, '$1');
+    s = s.replace(/([\u0980-\u09FF])[0-9\u09e6-\u09ef]+$/g, '$1');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
+  /* does this cell look like it came through a bad scan? */
+  function looksDirty(v) {
+    var s = String(v || '');
+    if (!s) return false;
+    if (/[\u0980-\u09FF][0-9\u09e6-\u09ef]/.test(s)) return true;
+    if (/\s{2,}/.test(s)) return true;
+    try { if (/[^\p{L}\p{M}\p{N}\s.,'\u2019\-\u2013:;()&\/]/u.test(s)) return true; } catch (e) {}
+    return false;
+  }
+
+  /* the cleanest author name for a dirty string, from the 11,425 names */
+  function authorFromDirty(text) {
+    var probe = String(text || '').split(/[(\[]/)[0].trim() || String(text || '');
+    var t = sugNorm(probe);
+    if (t.length < 3) return '';
+    var hits = sugMatch(sugIndexFor('authors'), probe, 4);
+    var best = '', score = 0;
+    for (var i = 0; i < hits.length; i++) {
+      var sc = diceScore(t, sugNorm(hits[i].label));
+      if (sc > score) { score = sc; best = hits[i].label; }
+    }
+    return score >= 0.8 ? best : '';
+  }
+
+  /* what one pasted row will actually become: the list's clean title, author
+     and publisher where it can be recognised, otherwise what he pasted, and a
+     flag when it is still doubtful */
+  function resolveRow(r) {
+    var title = cleanOcr(r.title);
+    var author = cleanOcr(r.author);
+    var publisher = cleanOcr(r.publisher);
+    var out = { raw: r, title: title, author: author, publisher: publisher, note: '', check: false };
+    if (!title) return out;
+    var meta = titleMetaFind(title, true, true);
+    if (meta && meta.a) {
+      /* a title alone can belong to several books (Twilight, Itihasa): the
+         pasted author has to agree before the list's values replace his */
+      var pastedAuthor = authorFromDirty(author);
+      var agree = !author || (pastedAuthor && diceScore(sugNorm(pastedAuthor), sugNorm(meta.a)) >= 0.8);
+      if (agree) {
+        out.title = meta.l || title;
+        out.author = meta.a;
+        var cat = categoryFor(meta);
+        if (cat) out.fic = cat;
+        var hit = publisherForLabel(meta.l);
+        if (!out.publisher && hit && hit.sure) out.publisher = hit.name;
+        out.note = 'matched in the book list';
+        return out;
+      }
+      out.note = 'the list has a different author for this title';
+      out.check = true;
+      return out;
+    }
+    /* no title match: a clean author name is still worth having */
+    var a = authorFromDirty(author) || authorFromDirty(title);
+    if (a) { out.author = a; out.note = 'author matched'; }
+    /* a row he pasted cleanly is exactly what he wanted, even when the list
+       has never heard of it; only a damaged row needs his eye */
+    out.check = looksDirty(r.title) || looksDirty(r.author);
+    return out;
+  }
+
+  /* what the paste would do, worked out without touching the library */
+  function bulkPlan() {
+    var rows = parseBulk($('#bulkText').value);
+    var seen = {}, fresh = [], dups = [];
+    rows.forEach(function (r) {
+      var key = sugNorm(cleanOcr(r.title));
+      if (!key) return;
+      var res = resolveRow(r);
+      /* a title split across two lines leaves its tail as a row of its own:
+         one word that already ends the row above is not another book */
+      var prev = fresh.length ? fresh[fresh.length - 1] : null;
+      if (prev && !/\s/.test(res.title) && sugNorm(prev.title).indexOf(sugNorm(res.title)) !== -1) return;
+      var d = BH.findDuplicates(res.title, res.author, null);
+      if (d.owned.length || seen[key]) { dups.push(res); return; }
+      seen[key] = 1;
+      fresh.push(res);
+    });
+    return { rows: rows, fresh: fresh, dups: dups };
   }
 
   function bulkPreview() {
-    var rows = parseBulk($('#bulkText').value);
-    var dups = rows.filter(function (r) {
-      var d = BH.findDuplicates(r.title, r.author, null);
-      return d.owned.length > 0;
-    });
+    var plan = bulkPlan();
     var box = $('#bulkPreviewBox');
-    box.innerHTML = '<b>' + bn(rows.length) + '</b> lines found. ' +
-      (dups.length ? '<span class="warnline">' + bn(dups.length) + ' are already in your library and will be skipped.</span>' : 'All of them are new.') +
-      '<ul>' + rows.slice(0, 8).map(function (r) {
-        return '<li>' + esc(r.title) + (r.author ? ' — ' + esc(r.author) : '') + (r.publisher ? ' · ' + esc(r.publisher) : '') + '</li>';
-      }).join('') + '</ul>' + (rows.length > 8 ? '<p class="io-note">…and ' + bn(rows.length - 8) + ' more</p>' : '');
-    return { rows: rows, dups: dups };
+    if (!plan.rows.length) {
+      box.innerHTML = '<span class="warnline">No rows found in that paste.</span>';
+      return plan;
+    }
+    var cleaned = plan.fresh.filter(function (r) { return r.note === 'matched in the book list'; }).length;
+    var check = plan.fresh.filter(function (r) { return r.check; }).length;
+    box.innerHTML = '<b>' + bn(plan.rows.length) + '</b> ' + (plan.rows.length === 1 ? 'row' : 'rows') + ' read \u00b7 ' +
+      '<b>' + bn(plan.fresh.length) + '</b> to add' +
+      (plan.dups.length ? ' \u00b7 <span class="warnline">' + bn(plan.dups.length) + ' already in your library, skipped</span>' : '') +
+      '<p class="io-note" style="margin:8px 0 4px">' +
+      bn(cleaned) + ' cleaned up from the book list' +
+      (check ? ' \u00b7 <span class="warnline">' + bn(check) + ' need a look</span>' : '') + '</p>' +
+      '<ul class="imp-list">' + plan.fresh.slice(0, 12).map(function (r) {
+        return '<li' + (r.check ? ' class="chk"' : '') + '><b>' + esc(r.title) + '</b>' +
+          (r.author ? ' \u2014 ' + esc(r.author) : ' <span class="warnline">no author</span>') +
+          (r.publisher ? ' <span class="stamp">' + esc(r.publisher) + '</span>' : '') +
+          (r.check ? ' <span class="warnline">\u2190 check this one</span>' : '') + '</li>';
+      }).join('') + '</ul>' +
+      (plan.fresh.length > 12 ? '<p class="io-note">\u2026and ' + bn(plan.fresh.length - 12) + ' more, added the same way</p>' : '') +
+      (plan.dups.length ? '<p class="io-note">Already here, so skipped: ' + plan.dups.slice(0, 4).map(function (r) { return esc(r.title); }).join(', ') +
+        (plan.dups.length > 4 ? ' \u2026' : '') + '</p>' : '');
+    return plan;
   }
 
+  var bulkRunning = false;
+
+  /* added in chunks so a few hundred rows never freeze the page, and saved
+     after each chunk so an interrupted import keeps what it already added */
   function bulkAdd() {
-    var res = bulkPreview();
-    if (!res.rows.length) { toast('Paste the lines first'); return; }
-    var added = 0, skipped = 0;
-    res.rows.forEach(function (r) {
-      var d = BH.findDuplicates(r.title, r.author, null);
-      if (d.owned.length) { skipped++; return; }
-      var b = BH.cleanBook({ title: r.title, author: r.author || '', publisher: r.publisher, fic: 'fiction' });
-      b.added = BH.nowISO();
-      S.books.push(b);
-      added++;
-    });
-    var filled = fillMissingDetails();
-    BH.rebuildIndex(); BH.save(); renderAll();
-    if (filled) toast('Filled in the author for ' + bn(filled) + (filled === 1 ? ' book' : ' books') + ' from the title list');
-    $('#bulkText').value = '';
-    $('#bulkPreviewBox').innerHTML = '';
-    toast(bn(added) + ' books added' + (skipped ? ', ' + bn(skipped) + ' already in your library' : ''));
+    if (bulkRunning) return;
+    var plan = bulkPlan();
+    if (!plan.rows.length) { toast('Paste the list first'); return; }
+    if (!plan.fresh.length) { toast('Every row is already in your library'); return; }
+    bulkRunning = true;
+    var i = 0, added = 0;
+    var btn = $('#bulkAdd'), box = $('#bulkPreviewBox');
+    if (btn) { btn.disabled = true; btn.textContent = 'Adding\u2026'; }
+    function chunk() {
+      var end = Math.min(i + 25, plan.fresh.length);
+      for (; i < end; i++) {
+        var r = plan.fresh[i];
+        var meta = titleMetaFind(r.title, true);
+        var fic = r.fic || (meta ? categoryFor(meta) : '');
+        var lang = sugIsBn(r.title) ? '\u09ac\u09be\u0982\u09b2\u09be' : (/[a-z]/i.test(r.title) ? '\u0987\u0982\u09b0\u09c7\u099c\u09bf' : '\u09ac\u09be\u0982\u09b2\u09be');
+        var b = BH.cleanBook({ title: r.title, author: r.author || '', publisher: r.publisher || '', fic: fic || 'unknown', lang: lang });
+        b.added = BH.nowISO();
+        S.books.push(b);
+        added++;
+      }
+      BH.save(true);
+      if (i < plan.fresh.length) {
+        if (box) box.innerHTML = '<b>' + bn(added) + '</b> of ' + bn(plan.fresh.length) + ' added\u2026';
+        setTimeout(chunk, 16);
+        return;
+      }
+      bulkRunning = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'Add all'; }
+      BH.rebuildIndex(); BH.save(true); renderAll();
+      var box2 = $('#bulkPreviewBox');
+      if (box2) box2.innerHTML = '';
+      $('#bulkText').value = '';
+      toast(bn(added) + ' books added' + (plan.dups.length ? ', ' + bn(plan.dups.length) + ' already in your library' : ''));
+    }
+    chunk();
   }
 
   /* ---------------- export / import ---------------- */
@@ -3704,7 +3900,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
      near-miss spelling), used when saving and when the library loads, where a
      few milliseconds do not matter. A wrong author is still worse than none,
      so the near-miss bar is high. */
-  function titleMetaFind(title, deep) {
+  function titleMetaFind(title, deep, strict) {
     var nq = sugNorm(title);
     if (!nq || nq.length < 2) return null;
     var map = titleMetaMap();
@@ -3737,6 +3933,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       }
     }
     if (sub) return sub;
+    if (strict) return null;
     /* "হিমু সমগ্র" is not a title the list has, but its first word is */
     var words = String(title || '').toLowerCase().split(/[\s\u200b-\u200d\ufeff]+/).filter(Boolean);
     if (words.length > 1) {
@@ -4302,6 +4499,16 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     if (addBack) addBack.addEventListener('click', function () {
       if (ui.editingId) { endEdit(); clearForm(false); }
       navBack();
+    });
+    var libImport = $('#libImport');
+    if (libImport) libImport.addEventListener('click', function () {
+      setView('add');
+      var wrap = $('#bulkWrap');
+      if (wrap) wrap.classList.add('on');
+      setTimeout(function () {
+        var ta = $('#bulkText');
+        if (ta) { try { ta.scrollIntoView({ block: 'center' }); } catch (e) {} try { ta.focus(); } catch (e2) {} }
+      }, 220);
     });
     var backupBack = $('#backupBack');
     if (backupBack) backupBack.addEventListener('click', function () { navBack(); });
