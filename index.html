@@ -348,10 +348,33 @@ h2.sec {
   line-height: 1.25;
   color: var(--ink);
 }
-.home-benefit { margin: 2px 2px 4px; }
-.home-benefit .en { display: block; font-size: 14.5px; line-height: 1.45; color: #f4f0ff; }
-.home-benefit .by { display: block; margin-top: 5px; font-size: 12.5px; color: var(--muted); }
-.home-benefit .tr { font-size: 11.5px; opacity: .8; }
+.quote-col { margin: 4px 2px 26px; }
+.quote-col.out { opacity: 0; transition: opacity .65s ease; }
+.quote-item {
+  margin: 0 0 20px;
+  opacity: 0;
+  transform: translateY(7px);
+  animation: quoteIn .8s ease forwards;
+  will-change: opacity, transform;
+}
+.quote-item blockquote {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.55;
+  color: #f4f0ff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .72);
+}
+.quote-item figcaption {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+@keyframes quoteIn { to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .quote-item { animation: none; opacity: 1; transform: none; }
+  .quote-col.out { transition: none; }
+}
 .loader-q { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }
 .pad-top { margin: 0; padding: 0; }
 
@@ -1500,8 +1523,8 @@ main { padding-top: 8px; }
     </div>
     <div id="authorBanner"></div>
     <div id="homeIdle">
-      <p class="home-benefit" id="homeBenefit"></p>
       <p class="home-line" id="homeLine"></p>
+      <div class="quote-col" id="quoteCol" aria-live="off"></div>
     </div>
     <div class="res-head" id="searchHead" hidden>
       <div class="count" id="searchCount"></div>
@@ -2538,6 +2561,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     if (name === 'backup') renderBackup();
     if (name === 'home') renderHome();
     if (name === 'books') renderSearch();
+    if (name !== 'home') quoteStop();
     if (name === 'home') renderQuick();
     if (name === 'sub') renderSub();
     paintScene();
@@ -2706,25 +2730,103 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   }
 
 
-  /* One fixed line about why reading is worth it: Francis Bacon, Of Studies.
-     The English is his own sentence, checked in the Project Gutenberg text of
-     the Essays (ebook 575). The Bengali is a translation of that clause and is
-     marked as one, so it is never read as his Bengali. */
-  var READ_QUOTE = {
-    en: 'Reading maketh a full man.',
-    by: 'Francis Bacon · Of Studies'
-  };
-  function readingLineHTML() {
-    return '<span class="en">' + esc(READ_QUOTE.en) + '</span>' +
-      '<span class="by">' + esc(READ_QUOTE.by) + '</span>';
-  }
+  /* Lines about books, reading and libraries. Every one was read out of the
+     text named beside it: the Gutenberg ebook of that work, or the Bengali
+     Wikisource page for the Bengali one. Nothing here comes from a quote site,
+     and the well-known misattributions (Cicero, Hemingway) are deliberately
+     absent. The fixed Bacon line stays in the loaders. */
+  var BOOK_QUOTES = [
+    { q: 'Reading maketh a full man; conference a ready man; and writing an exact man.',
+      a: 'Francis Bacon', w: 'Of Studies, Essays' },
+    { q: 'Some books are to be tasted, others to be swallowed, and some few to be chewed and digested.',
+      a: 'Francis Bacon', w: 'Of Studies, Essays' },
+    { q: 'Read not to contradict and confute; nor to believe and take for granted; nor to find talk and discourse; but to weigh and consider.',
+      a: 'Francis Bacon', w: 'Of Studies, Essays' },
+    { q: 'A good book is the precious life-blood of a master spirit, embalmed and treasured up on purpose to a life beyond life.',
+      a: 'John Milton', w: 'Areopagitica' },
+    { q: 'The true University of these days is a Collection of Books.',
+      a: 'Thomas Carlyle', w: 'On Heroes, Hero-Worship, and the Heroic in History' },
+    { q: 'In books I find the dead as if they were alive; in books I foresee things to come; in books warlike affairs are set forth; from books come forth the laws of peace.',
+      a: 'Richard de Bury', w: 'Philobiblon' },
+    { q: 'লাইব্রেরির মধ্যে আমরা সহস্র পথের চৌমাথার উপরে দাঁড়াইয়া আছি।',
+      a: 'রবীন্দ্রনাথ ঠাকুর', w: 'বিচিত্র প্রবন্ধ — লাইব্রেরি' },
+    { q: 'এসো এখানে এসো, এখানে আলোকের জন্মসঙ্গীত গান হইতেছে।',
+      a: 'রবীন্দ্রনাথ ঠাকুর', w: 'বিচিত্র প্রবন্ধ — লাইব্রেরি' }
+  ];
+  var READ_QUOTE = { en: 'Reading maketh a full man.', by: 'Francis Bacon · Of Studies' };
   if (BH.setLoader) BH.setLoader(function () {
     return '<span class="loader-q">' + esc(READ_QUOTE.en) + ' · ' + esc(READ_QUOTE.by) + '</span>';
   });
 
+  /* the column fills downward, one quote at a time; when it reaches the tab bar
+     it fades out as a whole and starts again from the next quote, so nothing
+     ever jumps or gets cut in half */
+  var qTimer = 0, qNext = 0, qReduced = false;
+  try { qReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+  function quoteItemHTML(q) {
+    return '<figure class="quote-item"><blockquote>' + esc(q.q) + '</blockquote>' +
+      '<figcaption>' + esc(q.a) + ' · ' + esc(q.w) + '</figcaption></figure>';
+  }
+  function quoteStop() { if (qTimer) { clearTimeout(qTimer); qTimer = 0; } }
+  function quoteAppend() {
+    var col = $('#quoteCol');
+    if (!col) return;
+    col.insertAdjacentHTML('beforeend', quoteItemHTML(BOOK_QUOTES[qNext % BOOK_QUOTES.length]));
+    qNext++;
+  }
+  function quoteWait() {
+    var q = BOOK_QUOTES[(qNext - 1 + BOOK_QUOTES.length) % BOOK_QUOTES.length];
+    var words = (q.q || '').split(/\s+/).length;
+    return Math.min(9500, Math.max(3200, 1300 + words * 240));
+  }
+  function quoteSchedule() {
+    quoteStop();
+    if (qReduced) return;
+    qTimer = setTimeout(quoteTick, quoteWait());
+  }
+  function quoteTick() {
+    qTimer = 0;
+    var col = $('#quoteCol');
+    if (!col || !col.offsetParent) { quoteSchedule(); return; }   /* hidden: keep the beat, do no work */
+    var last = col.lastElementChild;
+    var limit = window.innerHeight - 96;                          /* above the tab bar */
+    if (last && last.getBoundingClientRect().bottom > limit - 30) {
+      col.classList.add('out');
+      setTimeout(function () {
+        var c = $('#quoteCol');
+        if (!c) return;
+        c.classList.remove('out');
+        c.innerHTML = '';
+        quoteAppend();
+        quoteSchedule();
+      }, 680);
+      return;
+    }
+    quoteAppend();
+    quoteSchedule();
+  }
+  function quoteStart() {
+    var col = $('#quoteCol');
+    if (!col) return;
+    if (col.children.length) { if (!qTimer) quoteSchedule(); return; }
+    col.classList.remove('out');
+    col.innerHTML = '';
+    qNext = 0;
+    if (qReduced) {
+      BOOK_QUOTES.forEach(function (q) { col.insertAdjacentHTML('beforeend', quoteItemHTML(q)); });
+      return;
+    }
+    quoteAppend();
+    quoteSchedule();
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) quoteStop();
+    else if (document.body.getAttribute('data-view') === 'home') quoteSchedule();
+  });
+
   function renderHome() {
-    var bEl = $('#homeBenefit');
-    if (bEl) bEl.innerHTML = readingLineHTML();
+    quoteStart();
     var line = $('#homeLine');
     if (line) {
       var txt = homeLine();
