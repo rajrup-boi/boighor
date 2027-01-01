@@ -1502,8 +1502,6 @@ main { padding-top: 8px; }
     <div id="homeIdle">
       <p class="home-benefit" id="homeBenefit"></p>
       <p class="home-line" id="homeLine"></p>
-      <div class="dests" id="homeDests"></div>
-      <div class="numbers" id="homeNumbers"></div>
     </div>
     <div class="res-head" id="searchHead" hidden>
       <div class="count" id="searchCount"></div>
@@ -2727,10 +2725,6 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   function renderHome() {
     var bEl = $('#homeBenefit');
     if (bEl) bEl.innerHTML = readingLineHTML();
-    var dests = $('#homeDests');
-    if (dests) dests.innerHTML = destHTML();
-    var h = $('#homeNumbers');
-    if (h) h.innerHTML = numbersHTML();
     var line = $('#homeLine');
     if (line) {
       var txt = homeLine();
