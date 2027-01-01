@@ -1223,6 +1223,11 @@ body[data-view="home"] .head-stats { display: none; }
 #view-home .searchbox { margin-top: 2px; }
 .row-links { display: flex; justify-content: flex-end; padding: 0 0 8px; }
 .row-links.start { justify-content: flex-start; }
+.scan-row { margin: 0 0 10px; }
+.scan-row .filepick.scan { display: block; width: 100%; text-align: center; }
+.scan-row .io-note { margin: 6px 2px 0; }
+.scan-row .io-note.bad { color: #fca5a5; }
+.scan-picks { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
 #searchHead[hidden] { display: none !important; }
 .row-links .btn.sm { min-width: 0; padding: 7px 13px; font-size: 13px; }
 .btn.sm { padding: 6px 12px; font-size: 12px; border-radius: 10px; }
@@ -1503,6 +1508,13 @@ main { padding-top: 8px; }
       <div class="chiprow" id="modeChips" role="group" aria-label="What are you adding" style="padding:0 0 14px">
         <button class="chip" data-mode="book" aria-pressed="true" type="button">I own this book</button>
         <button class="chip" data-mode="wish" aria-pressed="false" type="button">I want to buy it</button>
+      </div>
+      <div class="scan-row" id="scanRow">
+        <label class="filepick scan" for="scanFile" id="scanPick">
+          <span id="scanLabel">\ud83d\udcf7 Scan a book cover</span>
+          <input id="scanFile" type="file" accept="image/*" capture="environment">
+        </label>
+        <p class="io-note" id="scanNote" hidden></p>
       </div>
       <form id="bookForm" autocomplete="off">
         <div class="field">
@@ -3782,6 +3794,135 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     return 'fiction';
   }
 
+  /* ---------------- cover scan ----------------
+     A photo of the cover is read on the phone itself (the picture never leaves
+     it), then the recognised text is matched against the title list and the
+     11,425 author names. A raw read is never trusted on its own: a Bengali
+     cover often comes out as noise, but a matching author name or title still
+     lands, and he can always type over whatever it picked. */
+  var ocrWorker = null, ocrBusy = false;
+
+  function ocrLib() {
+    return new Promise(function (res, rej) {
+      if (window.Tesseract) return res(window.Tesseract);
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+      s.onload = function () { window.Tesseract ? res(window.Tesseract) : rej(new Error('engine')); };
+      s.onerror = function () { rej(new Error('offline')); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function ocrRun(file) {
+    return ocrLib().then(function (T) {
+      if (ocrWorker) return ocrWorker;
+      return T.createWorker(['ben', 'eng'], 1).then(function (w) { ocrWorker = w; return w; });
+    }).then(function (w) {
+      return w.recognize(file).then(function (r) { return (r && r.data && r.data.text) || ''; });
+    });
+  }
+
+  /* every phrase worth testing: each line, and pairs of lines, cleaned up */
+  function ocrPhrases(text) {
+    var raw = String(text || '').split(/\n+/).map(function (l) {
+      return l.replace(/[|_~^<>\[\]{}]/g, ' ').replace(/\s+/g, ' ').trim();
+    }).filter(function (l) { return l.length >= 2; });
+    var out = raw.slice();
+    for (var i = 0; i < raw.length - 1; i++) out.push(raw[i] + ' ' + raw[i + 1]);
+    return out;
+  }
+
+  function ocrBest(poolKind, phrases, floor) {
+    var pool = sugIndexFor(poolKind), best = null;
+    for (var i = 0; i < phrases.length; i++) {
+      var ph = phrases[i];
+      if (sugNorm(ph).length < 3) continue;
+      var hits = sugMatch(pool, ph, 4);
+      for (var j = 0; j < hits.length; j++) {
+        var sc = diceScore(sugNorm(ph), sugNorm(hits[j].label));
+        if (!best || sc > best.score) best = { label: hits[j].label, score: sc, extra: hits[j].extra || '' };
+      }
+    }
+    return best && best.score >= floor ? best : null;
+  }
+
+  function scanFill(text) {
+    var phrases = ocrPhrases(text);
+    var t = ocrBest('titles', phrases, 0.5);
+    var a = ocrBest('authors', phrases, 0.6);
+    var ti = $('#fTitle'), af = $('#fAuthor'), note = $('#scanNote');
+    var said = [];
+    if (t) {
+      ti.value = t.label;
+      ti.dispatchEvent(new Event('input', { bubbles: true }));
+      said.push('title "' + t.label + '"');
+    }
+    if (a && !ui.authorManual) {
+      af.value = a.label;
+      ui.authorAuto = true;
+      af.dispatchEvent(new Event('input', { bubbles: true }));
+      said.push('author "' + a.label + '"');
+    }
+    if (!note) return;
+    note.hidden = false;
+    note.classList.toggle('bad', !said.length);
+    if (said.length) {
+      note.textContent = 'Read from the cover: ' + said.join(', ') + '. Check it and change anything that is wrong.';
+      return;
+    }
+    /* nothing matched: say what it did read, and if an author came through,
+       offer that author's books rather than a blank */
+    var first = phrases.filter(function (p) { return sugNorm(p).length >= 3; }).slice(0, 2).join(' / ');
+    note.textContent = first
+      ? 'The cover read as: "' + first.slice(0, 70) + '". Nothing in the list matched it exactly.'
+      : 'Nothing readable came off that photo.';
+    if (a) {
+      var mine = (titlesByAuthor()[sugNorm(a.label)] || []).slice(0, 4);
+      if (mine.length) {
+        var wrap = document.createElement('span');
+        wrap.className = 'scan-picks';
+        var lbl = document.createElement('span');
+        lbl.textContent = ' Books by ' + a.label + ': ';
+        wrap.appendChild(lbl);
+        mine.forEach(function (row) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'chip';
+          b.textContent = row.label;
+          b.onclick = function () {
+            ti.value = row.label;
+            ti.dispatchEvent(new Event('input', { bubbles: true }));
+            note.textContent = 'Title set to "' + row.label + '". Check it and change anything that is wrong.';
+            note.classList.remove('bad');
+          };
+          wrap.appendChild(b);
+        });
+        note.appendChild(wrap);
+      }
+    }
+  }
+
+  function scanCover(file) {
+    var note = $('#scanNote'), lbl = $('#scanLabel');
+    if (!file || ocrBusy) return;
+    ocrBusy = true;
+    if (note) { note.hidden = false; note.classList.remove('bad'); note.textContent = 'Reading the cover\u2026 the first time also downloads the reading engine.'; }
+    if (lbl) lbl.textContent = 'Reading\u2026';
+    ocrRun(file).then(function (text) {
+      scanFill(text);
+    }).catch(function (e) {
+      if (note) {
+        note.hidden = false; note.classList.add('bad');
+        note.textContent = (e && e.message === 'offline')
+          ? 'The reading engine needs a connection the first time. Type the title below for now.'
+          : 'Could not read that picture. Type the title below, or try another photo.';
+      }
+    }).then(function () {
+      ocrBusy = false;
+      if (lbl) lbl.textContent = '\ud83d\udcf7 Scan a book cover';
+    });
+  }
+
   /* ---------------- publisher index ----------------
      A separate file next to the page: the dataset itself has no publisher, and
      this one is keyed by the exact title rows it carries. It is fetched once,
@@ -4296,6 +4437,21 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     });
     $('#fPublisher').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); trySave(ui.mode === 'book'); }
+    });
+
+    var scanPick = $('#scanPick');
+    if (scanPick) scanPick.addEventListener('click', function () {
+      var note = $('#scanNote');
+      if (!note || !note.hidden) return;
+      note.hidden = false;
+      note.classList.remove('bad');
+      note.textContent = 'First time: downloads about 25 MB of reading data, then it is kept on the phone.';
+    });
+    var scanFile = $('#scanFile');
+    if (scanFile) scanFile.addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (f) scanCover(f);
+      e.target.value = '';
     });
 
     $('#cancelEditBtn').addEventListener('click', function () {
