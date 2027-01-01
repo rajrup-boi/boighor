@@ -1223,6 +1223,7 @@ body[data-view="home"] .head-stats { display: none; }
 #view-home .searchbox { margin-top: 2px; }
 .row-links { display: flex; justify-content: flex-end; padding: 0 0 8px; }
 .row-links.start { justify-content: flex-start; }
+#searchHead[hidden] { display: none !important; }
 .row-links .btn.sm { min-width: 0; padding: 7px 13px; font-size: 13px; }
 .btn.sm { padding: 6px 12px; font-size: 12px; border-radius: 10px; }
 
@@ -2240,7 +2241,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     view: 'home',
     sub: 'unread',
     subArg: '',
-    q: '', field: 'all', read: 'all', letter: '', fic: '', lang: '', lentOnly: false, artSrc: 'status', authorAuto: false,
+    q: '', field: 'all', read: 'all', letter: '', fic: '', lang: '', lentOnly: false, artSrc: 'status', authorAuto: false, ficTouched: false, langTouched: false,
     bLetter: '', bSort: 'title', limit: 60, bLimit: 60,
     editingId: null, mode: 'book', formFic: 'fiction', formStatus: 'unread',
     confirmedDup: false, pendingBook: null, importData: null
@@ -2561,6 +2562,9 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     if (!q) {
       if (idle) idle.hidden = false;
       if (head) head.hidden = true;
+      var sc0 = $('#searchCount'), sh0 = $('#searchHint');
+      if (sc0) sc0.textContent = '';
+      if (sh0) sh0.textContent = '';
       out.innerHTML = '';
       return;
     }
@@ -2813,15 +2817,20 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       $('#fShelf').value = '';
       $('#fLentTo').value = '';
       $('#fLentOn').value = '';
-      ui.formFic = 'fiction';
+      ui.formFic = 'unknown';
       ui.formStatus = 'unread';
+      var lg0 = $('#fLang');
+      if (lg0) lg0.value = '\u09ac\u09be\u0982\u09b2\u09be';
       var an0 = $('#ficAuto'); if (an0) an0.textContent = '';
     } else {
       $('#fLentTo').value = v.lentTo;
       $('#fLentOn').value = v.lentOn;
     }
+    ui.ficTouched = false;
+    ui.langTouched = false;
     syncChips();
     var anA = $('#authorAuto'); if (anA) anA.textContent = '';
+    var anF = $('#ficAuto'); if (anF) anF.textContent = '';
     $('#dupBox').classList.remove('on');
     ui.confirmedDup = false;
   }
@@ -2851,6 +2860,8 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     $('#fLentOn').value = book.lentOn;
     ui.formFic = book.fic;
     ui.formStatus = book.status;
+    ui.ficTouched = book.fic !== 'unknown';
+    ui.langTouched = !!book.lang;
     var an1 = $('#ficAuto'); if (an1) an1.textContent = '';
     syncChips();
     setMode('book');
@@ -2877,22 +2888,28 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     clearTimeout(authorDeepTimer);
     var af = $('#fAuthor'), tf = $('#fTitle');
     if (!af || !tf) return;
-    if (!authorIsBlank(af.value)) return;
     var wantTitle = tf.value;
-    var found = titleAuthorGuess(wantTitle, !!ui.editingId);
-    if (!found) {
+    var found = titleMetaFind(wantTitle, !!ui.editingId);
+    /* the same row that gives the author also gives the category and the
+       language, so all three land together and none of them is left behind */
+    if (found) applyBookMeta(found);
+    if (!authorIsBlank(af.value)) return;
+    var name = found && found.a ? found.a : '';
+    if (!name) {
       if (note && sugNorm(wantTitle).length >= 3) {
         note.textContent = 'Looking for the author\u2026 if it is not found, type two letters of the name and pick it.';
       }
       /* the near-miss pass is heavier, so it runs once he stops typing */
       authorDeepTimer = setTimeout(function () {
         if (!authorIsBlank(af.value) || tf.value !== wantTitle) return;
-        var deep = titleAuthorGuess(wantTitle, true);
-        if (!deep) {
+        var deep = titleMetaFind(wantTitle, true);
+        if (deep) applyBookMeta(deep);
+        var deepName = deep && deep.a ? deep.a : '';
+        if (!deepName) {
           if (note) note.textContent = 'Not in the title list \u2014 type two letters of the author and pick the name.';
           return;
         }
-        af.value = deep;
+        af.value = deepName;
         ui.authorAuto = true;
         af.classList.remove('bad');
         if (note) note.textContent = 'Author filled from the book title. Change it if it is wrong.';
@@ -2900,10 +2917,21 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       }, 320);
       return;
     }
-    af.value = found;
+    af.value = name;
     ui.authorAuto = true;
     af.classList.remove('bad');
     if (note) note.textContent = 'Author filled from the book title. Change it if it is wrong.';
+  }
+
+  function setCategory(id, fic) {
+    var b = S.books.find(function (x) { return x.id === id; });
+    if (!b || b.fic === fic) return;
+    b.fic = fic;
+    b.updated = BH.nowISO();
+    BH.rebuildIndex();
+    BH.save(true);
+    renderAll();
+    toast(((BH.FIC_LABEL && BH.FIC_LABEL[fic]) || fic) + ': ' + b.title);
   }
 
   function endEdit() {
@@ -2975,10 +3003,13 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     if (!v.title) { $('#fTitle').classList.add('bad'); $('#fTitle').focus(); toast('Enter the book title'); return; }
     /* the title list supplies the author he did not type; the category is his
        own choice and is now shown on every card */
-    if (authorIsBlank(v.author)) {
-      var autoAuthor = titleAuthorGuess(v.title, true);
-      if (autoAuthor) { v.author = autoAuthor; $('#fAuthor').value = autoAuthor; }
+    var saveMeta = titleMetaFind(v.title, true);
+    if (saveMeta) {
+      if (authorIsBlank(v.author) && saveMeta.a) { v.author = saveMeta.a; $('#fAuthor').value = saveMeta.a; }
+      if (saveMeta.cat && !sugIsBn(saveMeta.l) && !ui.ficTouched) v.fic = saveMeta.cat === 'f' ? 'fiction' : 'nonfiction';
+      if (saveMeta.l && !ui.langTouched) v.lang = sugIsBn(saveMeta.l) ? '\u09ac\u09be\u0982\u09b2\u09be' : '\u0987\u0982\u09b0\u09c7\u099c\u09bf';
     }
+    if (!v.fic) v.fic = 'unknown';
     $('#fTitle').classList.remove('bad');
     $('#fAuthor').classList.remove('bad');
 
@@ -3564,7 +3595,8 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       var r = rows[i];
       var k = sugNorm(r.label);
       if (!k) continue;
-      var slot = out[k] || (out[k] = { a: '', n: 0, cat: '' });
+      var slot = out[k] || (out[k] = { a: '', n: 0, cat: '', l: '' });
+      if (!slot.l) slot.l = r.label;
       if (!slot.cat && r.cat) slot.cat = r.cat;
       var a = String(r.extra || '').trim();
       if (!a || authorIsBlank(a)) continue;
@@ -3581,8 +3613,8 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
         var rk = row2.keys[j2];
         if (!rk || rk === k2) continue;
         var slot2 = out[rk];
-        if (!slot2) out[rk] = { a: out[k2].a, n: out[k2].n, cat: out[k2].cat };
-        else if (!slot2.a) { slot2.a = out[k2].a; slot2.n = out[k2].n; }
+        if (!slot2) out[rk] = { a: out[k2].a, n: out[k2].n, cat: out[k2].cat, l: out[k2].l };
+        else if (!slot2.a) { slot2.a = out[k2].a; slot2.n = out[k2].n; slot2.cat = slot2.cat || out[k2].cat; slot2.l = slot2.l || out[k2].l; }
       }
     }
     titleMetaCache = out;
@@ -3597,7 +3629,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     var map = titleMetaMap(), out = [];
     for (var k in map) {
       if (!map.hasOwnProperty(k) || !map[k].a) continue;
-      out.push({ k: k, a: map[k].a });
+      out.push({ k: k, a: map[k].a, cat: map[k].cat, l: map[k].l });
     }
     out.sort(function (x, y) { return x.k < y.k ? -1 : x.k > y.k ? 1 : 0; });
     titleKeysCache = out;
@@ -3623,13 +3655,13 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
      near-miss spelling), used when saving and when the library loads, where a
      few milliseconds do not matter. A wrong author is still worse than none,
      so the near-miss bar is high. */
-  function titleAuthorGuess(title, deep) {
+  function titleMetaFind(title, deep) {
     var nq = sugNorm(title);
-    if (!nq || nq.length < 2) return '';
+    if (!nq || nq.length < 2) return null;
     var map = titleMetaMap();
-    if (map[nq] && map[nq].a) return map[nq].a;
+    if (map[nq] && map[nq].a) return map[nq];
     var list = titleKeys();
-    if (!list.length) return '';
+    if (!list.length) return null;
     var lo = 0, hi = list.length, mid;
     while (lo < hi) {
       mid = (lo + hi) >> 1;
@@ -3644,8 +3676,8 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
         if (gap < bestGap) { bestGap = gap; best = list[i]; }
       }
     }
-    if (best) return best.a;
-    if (!deep || nq.length < 4) return '';
+    if (best) return best;
+    if (!deep || nq.length < 4) return null;
     var sub = null, subGap = 1e9;
     for (i = 0; i < list.length; i++) {
       var kk = list[i].k;
@@ -3655,42 +3687,78 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
         if (g2 < subGap) { subGap = g2; sub = list[i]; }
       }
     }
-    if (sub) return sub.a;
+    if (sub) return sub;
     /* "হিমু সমগ্র" is not a title the list has, but its first word is */
     var words = String(title || '').toLowerCase().split(/[\s\u200b-\u200d\ufeff]+/).filter(Boolean);
     if (words.length > 1) {
       var w1 = sugNorm(words[0]);
-      if (w1.length >= 3 && w1 !== nq && map[w1] && map[w1].a) return map[w1].a;
+      if (w1.length >= 3 && w1 !== nq && map[w1] && map[w1].a) return map[w1];
     }
-    if (nq.length < 6) return '';
-    var topScore = 0, topAuthor = '';
+    if (nq.length < 6) return null;
+    var topScore = 0, top = null;
     for (i = 0; i < list.length; i++) {
       var kt = list[i].k;
       if (Math.abs(kt.length - nq.length) > 4) continue;
       var sc = diceScore(nq, kt);
-      if (sc > topScore) { topScore = sc; topAuthor = list[i].a; }
+      if (sc > topScore) { topScore = sc; top = list[i]; }
     }
-    return topScore >= 0.84 ? topAuthor : '';
+    return topScore >= 0.84 ? top : null;
+  }
+
+  function titleAuthorGuess(title, deep) {
+    var m = titleMetaFind(title, deep);
+    return m ? m.a : '';
   }
 
   function titleAuthorLookup(title) {
     return titleAuthorGuess(title, false);
   }
 
+  /* a resolved title carries three things: the author, the fiction/non-fiction
+     flag and the language the book is written in. All three go into the form,
+     so a book he adds by typing its title is complete without a single tap.
+     A chip he taps himself always wins, and an edit never overwrites what he
+     saved. */
+  function applyBookMeta(m) {
+    if (!m) return;
+    var editing = !!ui.editingId;
+    /* the dataset's f/n flag is reliable on its English rows and not on its
+       Bengali ones (it calls গোরা, দেবদাস, পথের দাবী and সঞ্চয়িতা non-fiction),
+       so a Bengali title never gets a category it cannot be trusted for */
+    if (m.cat && !sugIsBn(m.l) && !ui.ficTouched && (!editing || ui.formFic === 'unknown')) {
+      var fic = m.cat === 'f' ? 'fiction' : 'nonfiction';
+      if (ui.formFic !== fic) {
+        ui.formFic = fic;
+        syncChips();
+        var an = $('#ficAuto');
+        if (an) an.textContent = 'Set from the book: ' + ((BH.FIC_LABEL && BH.FIC_LABEL[fic]) || fic) + '. Tap a chip to change it.';
+      }
+    }
+    var lg = $('#fLang');
+    if (lg && m.l && !ui.langTouched && (!editing || !lg.value)) {
+      var want = sugIsBn(m.l) ? '\u09ac\u09be\u0982\u09b2\u09be' : '\u0987\u0982\u09b0\u09c7\u099c\u09bf';
+      if (lg.value !== want) lg.value = want;
+    }
+  }
+
   /* books saved before their author was known (blank, or the "Unknown" the
      bulk paste writes) pick the author up from the title list on their own.
      An author he saved is never touched. */
   function fillMissingDetails() {
-    var need = S.books.some(function (b) { return authorIsBlank(b.author); });
+    var need = S.books.some(function (b) { return authorIsBlank(b.author) || !b.fic || b.fic === 'unknown'; });
     if (!need) return 0;
     var n = 0;
     S.books.forEach(function (b) {
-      if (!authorIsBlank(b.author)) return;
-      var a = titleAuthorGuess(b.title, true);
-      if (!a) return;
-      b.author = a;
-      b.updated = BH.nowISO();
-      n++;
+      if (!authorIsBlank(b.author) && b.fic && b.fic !== 'unknown') return;
+      var meta = titleMetaFind(b.title, true);
+      if (!meta) return;
+      var changed = false;
+      if (authorIsBlank(b.author) && meta.a) { b.author = meta.a; changed = true; }
+      if ((!b.fic || b.fic === 'unknown') && meta.cat && !sugIsBn(meta.l)) {
+        b.fic = meta.cat === 'f' ? 'fiction' : 'nonfiction';
+        changed = true;
+      }
+      if (changed) { b.updated = BH.nowISO(); n++; }
     });
     if (n) { BH.rebuildIndex(); BH.save(true); }
     return n;
@@ -3864,6 +3932,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
         /* the book carries its own kind, so he never has to pick it */
         if (cat && !ui.editingId) {
           ui.formFic = cat === 'f' ? 'fiction' : 'nonfiction';
+          ui.ficTouched = true;
           syncChips();
           var an = $('#ficAuto');
           if (an) an.textContent = 'Set from the book: ' + BH.FIC_LABEL[ui.formFic] + '. Tap a chip to change it.';
@@ -3963,13 +4032,13 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
         if (act === 'toggle') { toggleStatus(id); return; }
         if (act === 'set-category') {
           var bcat = S.books.find(function (x) { return x.id === id; });
-          if (bcat) {
-            fillForm(bcat);
-            setTimeout(function () {
-              var blk = $('#ficBlock');
-              if (blk) { try { blk.scrollIntoView({ block: 'center' }); } catch (err) {} }
-            }, 220);
-          }
+          if (!bcat) return;
+          /* one tap on the card and it is set: no trip through the form */
+          sheet('Fiction or non-fiction?', '<b>' + esc(bcat.title) + '</b>', [
+            { label: 'Fiction', kind: 'primary', run: function () { setCategory(id, 'fiction'); } },
+            { label: 'Non-fiction', kind: 'ghost', run: function () { setCategory(id, 'nonfiction'); } },
+            { label: 'Not sure', kind: 'ghost', run: function () { setCategory(id, 'unknown'); } }
+          ]);
           return;
         }
         if (act === 'set-author') {
@@ -4031,8 +4100,9 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     /* fic + status chips in form */
     $('#ficChips').addEventListener('click', function (e) {
       var c = e.target.closest('.chip'); if (!c) return;
-      ui.formFic = c.dataset.fic; syncChips();
+      ui.formFic = c.dataset.fic; ui.ficTouched = true; syncChips();
     });
+    $('#fLang').addEventListener('change', function () { ui.langTouched = true; });
     $('#statusChips').addEventListener('click', function (e) {
       var c = e.target.closest('.chip'); if (!c) return;
       ui.formStatus = c.dataset.status; syncChips();
