@@ -1367,6 +1367,19 @@ main { padding-top: 8px; }
 }
 .chiprow > * { flex: 0 0 auto; }
 #homeIdle .home-line { margin: 12px 0 12px; }
+/* a book saved without an author says so, and one tap opens the form on it */
+.book .bauthor.add-author {
+  display: inline-block;
+  margin: 3px 0 0;
+  padding: 2px 9px;
+  font: inherit;
+  font-size: 12.5px;
+  color: #fde68a;
+  background: rgba(120, 53, 15, .42);
+  border: 1px dashed rgba(253, 230, 138, .65);
+  border-radius: 999px;
+  cursor: pointer;
+}
 
 /* ---------- home: line + small donut ---------- */
 .home-line { margin: 4px 0 12px; font-size: 14px; line-height: 1.45; color: #f4f0ff; text-shadow: 0 1px 4px rgba(0,0,0,.65); padding: 7px 11px; border-radius: 12px; background: rgba(12,6,24,.42); border: 1px solid rgba(216,180,254,.16); backdrop-filter: blur(6px); }
@@ -2097,6 +2110,12 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   var STATUS_CLASS = { unread: 'st-unread', reading: 'st-reading', read: 'st-read' };
   var FIC_LABEL = { fiction: 'Fiction', nonfiction: 'Non-fiction', unknown: 'Not sure' };
 
+  var AUTHOR_NONE = /^(unknown|অজানা|অজ্ঞাত)$/i;
+  function authorKnown(b) {
+    var a = String((b && b.author) || '').trim();
+    return !!a && !AUTHOR_NONE.test(a);
+  }
+
   function bookCard(b) {
     var c = colorFor(b.title + b.author);
     var tags = [];
@@ -2108,7 +2127,8 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       '<div class="spine"></div>' +
       '<div class="binfo">' +
       '<h3>' + esc(b.title) + '</h3>' +
-      (b.author ? '<p class="bauthor">' + esc(b.author) + '</p>' : '') +
+      (authorKnown(b) ? '<p class="bauthor">' + esc(b.author) + '</p>' :
+        '<button type="button" class="bauthor add-author" data-act="set-author" data-id="' + esc(b.id) + '">Add author</button>') +
       '<div class="bmeta">' +
       '<button type="button" class="tag ' + STATUS_CLASS[b.status] + '" data-act="toggle" data-id="' + esc(b.id) +
       '" style="border:0;cursor:pointer;font:inherit;font-size:11.5px">' +
@@ -2832,7 +2852,6 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     }
     var isEdit = !!ui.editingId;
     if (!v.title) { $('#fTitle').classList.add('bad'); $('#fTitle').focus(); toast('Enter the book title'); return; }
-    if (!v.author) { $('#fAuthor').classList.add('bad'); $('#fAuthor').focus(); toast('Enter the author (type “Unknown” if you do not know)'); return; }
     $('#fTitle').classList.remove('bad');
     $('#fAuthor').classList.remove('bad');
 
@@ -2890,12 +2909,14 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     res.rows.forEach(function (r) {
       var d = BH.findDuplicates(r.title, r.author, null);
       if (d.owned.length) { skipped++; return; }
-      var b = BH.cleanBook({ title: r.title, author: r.author || 'Unknown', publisher: r.publisher, fic: 'fiction' });
+      var b = BH.cleanBook({ title: r.title, author: r.author || '', publisher: r.publisher, fic: 'fiction' });
       b.added = BH.nowISO();
       S.books.push(b);
       added++;
     });
+    var filled = fillMissingAuthors();
     BH.rebuildIndex(); BH.save(); renderAll();
+    if (filled) toast('Filled in the author for ' + bn(filled) + (filled === 1 ? ' book' : ' books') + ' from the title list');
     $('#bulkText').value = '';
     $('#bulkPreviewBox').innerHTML = '';
     toast(bn(added) + ' books added' + (skipped ? ', ' + bn(skipped) + ' already in your library' : ''));
@@ -3391,19 +3412,49 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   /* the author the dataset gives for a title. Used to fill an old book that was
      saved without one. Exact title match only: a wrong author is worse than an
      empty field. Where several rows share a title, the most common author wins. */
+  var titleAuthorMapCache = null;
+  function titleAuthorMap() {
+    if (titleAuthorMapCache) return titleAuthorMapCache;
+    var rows = sugIndexFor('titles').rows, best = {};
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (!r.extra) continue;
+      var a = String(r.extra).trim();
+      if (!a || authorIsBlank(a)) continue;
+      var k = sugNorm(r.label);
+      if (!k) continue;
+      var slot = best[k] || (best[k] = { a: a, n: 0, seen: {} });
+      var n = (slot.seen[a] = (slot.seen[a] || 0) + 1);
+      if (n > slot.n) { slot.n = n; slot.a = a; }
+    }
+    var out = {};
+    Object.keys(best).forEach(function (k) { out[k] = best[k].a; });
+    titleAuthorMapCache = out;
+    return out;
+  }
+
   function titleAuthorLookup(title) {
     var nq = sugNorm(title);
     if (!nq) return '';
-    var rows = sugIndexFor('titles').rows, tally = {}, best = '', bestN = 0;
-    for (var i = 0; i < rows.length; i++) {
-      var r = rows[i];
-      if (!r.extra || sugNorm(r.label) !== nq) continue;
-      var a = String(r.extra).trim();
-      if (!a || authorIsBlank(a)) continue;
-      tally[a] = (tally[a] || 0) + 1;
-      if (tally[a] > bestN) { bestN = tally[a]; best = a; }
-    }
-    return best;
+    return titleAuthorMap()[nq] || '';
+  }
+
+  /* books saved before their author was known (blank, or the "Unknown" the
+     bulk paste writes) pick the author up from the title list on their own.
+     An author he saved is never touched. */
+  function fillMissingAuthors() {
+    var need = S.books.filter(function (b) { return authorIsBlank(b.author); });
+    if (!need.length) return 0;
+    var map = titleAuthorMap(), n = 0;
+    need.forEach(function (b) {
+      var a = map[sugNorm(b.title)];
+      if (!a) return;
+      b.author = a;
+      b.updated = BH.nowISO();
+      n++;
+    });
+    if (n) { BH.rebuildIndex(); BH.save(true); }
+    return n;
   }
 
   /* "Unknown" is what the bulk add writes when a line has no author, so it
@@ -3512,6 +3563,9 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       }
       hideSug($(m[0]));
       sugRender(t, $(m[0]), m[1]);
+      /* a title the list knows fills the author as he types, so nothing is
+         ever saved with a blank one; a name he typed is never overwritten */
+      if (e.type === 'input' && t.id === 'fTitle') fillAuthorFromTitle();
     }
     document.addEventListener('input', onEdit);
     document.addEventListener('focusin', onEdit);
@@ -3622,6 +3676,17 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
         var id = actBtn.dataset.id;
         var act = actBtn.dataset.act;
         if (act === 'toggle') { toggleStatus(id); return; }
+        if (act === 'set-author') {
+          var bset = S.books.find(function (x) { return x.id === id; });
+          if (bset) {
+            fillForm(bset);
+            setTimeout(function () {
+              var af = $('#fAuthor');
+              if (af) { try { af.focus(); } catch (err) {} }
+            }, 200);
+          }
+          return;
+        }
         if (act === 'return') { returnBook(id); return; }
         if (act === 'bought') { boughtWish(id); return; }
         if (act === 'unwish') { removeWish(id); return; }
@@ -3820,9 +3885,15 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   /* ---------------- boot ---------------- */
   function boot() {
     BH.load();
+    var filledAuthors = fillMissingAuthors();
     syncChips();
     setMode('book');
     renderAll();
+    if (filledAuthors) {
+      setTimeout(function () {
+        toast('Filled in the author for ' + bn(filledAuthors) + (filledAuthors === 1 ? ' book' : ' books') + ' from the title list');
+      }, 1400);
+    }
     paintScene();
     renderBackup();
     wire();
