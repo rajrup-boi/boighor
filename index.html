@@ -338,6 +338,40 @@ h2.sec {
 }
 .more-btn:active { background: var(--surface); }
 
+.more-top { height: 1px; margin: 0; }
+
+/* a line of Bengali literature, used on Home and wherever the app makes him wait */
+.quote-card {
+  margin: 16px 2px 6px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.quote-card blockquote {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.quote-card figcaption {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.q-t { display: block; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+.q-b { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); opacity: .85; }
+.pad-top { margin: 0; padding: 0; }
+
+.more-sentinel {
+  margin: 10px 0 4px;
+  padding: 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  border-top: 1px dashed var(--line);
+}
+
 /* ---------- form ---------- */
 .field { margin: 0 0 14px; }
 .field label {
@@ -1475,6 +1509,7 @@ main { padding-top: 8px; }
       <p class="home-line" id="homeLine"></p>
       <div class="dests" id="homeDests"></div>
       <div class="numbers" id="homeNumbers"></div>
+      <figure class="quote-card" id="homeQuote"></figure>
     </div>
     <div class="res-head" id="searchHead" hidden>
       <div class="count" id="searchCount"></div>
@@ -2208,21 +2243,123 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       '</article>';
   }
 
+  /* lists paint one chunk at a time and keep only a window of cards in the
+     page: a 1500-book library scrolls at the same cost as a 100-book one.
+     Cards above the window are replaced by a spacer of their measured height,
+     so the scroll position never moves. */
+  var listState = [];
+  function listStateFor(container) {
+    for (var i = 0; i < listState.length; i++) if (listState[i].el === container) return listState[i];
+    return null;
+  }
+  function padEl(container) { return container.querySelector('.pad-top'); }
+  function padH(container) { var p = padEl(container); return p ? (parseFloat(p.style.height) || 0) : 0; }
+
   function renderList(container, list, opts) {
     opts = opts || {};
     var limit = opts.limit || 60;
+    var st = listStateFor(container);
+    if (!st) { st = { el: container }; listState.push(st); }
+    st.list = list; st.from = 0; st.to = 0; st.key = opts.moreKey || '';
+    st.auto = !!opts.autoload; st.chunk = opts.chunk || 30;
+    st.max = st.auto ? (opts.max || 180) : 1e9;
     if (!list.length) {
       container.innerHTML = opts.emptyHTML || '';
       return { shown: 0 };
     }
-    var shown = Math.min(limit, list.length);
-    var html = list.slice(0, shown).map(bookCard).join('');
-    if (list.length > shown) {
-      html += '<button type="button" class="more-btn" data-more="' + esc(opts.moreKey || '') + '">' +
-        'Show ' + (list.length - shown) + ' more</button>';
+    container.innerHTML = '<div class="pad-top" aria-hidden="true" style="height:0px"></div>';
+    appendMore(container, limit);
+    return { shown: st.to };
+  }
+
+  function appendMore(container, count) {
+    var st = listStateFor(container);
+    if (!st || !st.list) return 0;
+    var n = Math.min(count || st.chunk, st.list.length - st.to);
+    if (n > 0) {
+      container.insertAdjacentHTML('beforeend', st.list.slice(st.to, st.to + n).map(bookCard).join(''));
+      st.to += n;
     }
-    container.innerHTML = html;
-    return { shown: shown };
+    trimTop(container);
+    updateEdges(container);
+    return n;
+  }
+
+  function prependMore(container, count) {
+    var st = listStateFor(container);
+    if (!st || !st.list || st.from <= 0) return 0;
+    var n = Math.min(count || st.chunk, st.from);
+    var start = st.from - n;
+    var tmp = document.createElement('div');
+    tmp.innerHTML = st.list.slice(start, st.from).map(bookCard).join('');
+    var nodes = [].slice.call(tmp.children);
+    var first = container.querySelector('.book');
+    var h = 0, i;
+    for (i = 0; i < nodes.length; i++) container.insertBefore(nodes[i], first);
+    for (i = 0; i < nodes.length; i++) h += nodes[i].offsetHeight;
+    var pad = padEl(container);
+    if (pad) pad.style.height = Math.max(0, padH(container) - h) + 'px';
+    st.from = start;
+    trimBottom(container);
+    updateEdges(container);
+    return n;
+  }
+
+  function trimTop(container) {
+    var st = listStateFor(container);
+    if (!st) return 0;
+    var cards = container.querySelectorAll('.book');
+    var extra = cards.length - st.max;
+    if (extra <= 0) return 0;
+    var h = 0, i;
+    for (i = 0; i < extra; i++) h += cards[i].offsetHeight;
+    for (i = 0; i < extra; i++) if (cards[i].parentNode) cards[i].parentNode.removeChild(cards[i]);
+    var pad = padEl(container);
+    if (pad) pad.style.height = (padH(container) + h) + 'px';
+    st.from += extra;
+    return extra;
+  }
+
+  function trimBottom(container) {
+    var st = listStateFor(container);
+    if (!st) return 0;
+    var cards = container.querySelectorAll('.book');
+    var extra = cards.length - st.max;
+    if (extra <= 0) return 0;
+    for (var i = 0; i < extra; i++) {
+      var last = cards[cards.length - 1 - i];
+      if (last && last.parentNode) last.parentNode.removeChild(last);
+    }
+    st.to -= extra;
+    return extra;
+  }
+
+  var loaderHTML = null;
+  function setLoader(fn) { loaderHTML = fn; }
+
+  function updateEdges(container) {
+    var st = listStateFor(container);
+    if (!st) return;
+    var old = container.querySelector('.more-top');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    old = container.querySelector('.more-sentinel');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    old = container.querySelector('.more-btn');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (st.from > 0) {
+      var t = document.createElement('div');
+      t.className = 'more-top';
+      t.setAttribute('aria-hidden', 'true');
+      var pad = padEl(container);
+      var first = container.querySelector('.book');
+      container.insertBefore(t, first || (pad ? pad.nextSibling : null));
+    }
+    var left = st.list.length - st.to;
+    if (left > 0) {
+      container.insertAdjacentHTML('beforeend', st.auto
+        ? '<div class="more-sentinel" data-more="' + esc(st.key) + '" role="status" aria-live="polite">' + (loaderHTML ? loaderHTML() : 'Loading more…') + '</div>'
+        : '<button type="button" class="more-btn" data-more="' + esc(st.key || '') + '">Show ' + left + ' more</button>');
+    }
   }
 
   function pieSVG(slices, total, size) {
@@ -2263,7 +2400,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     load: load, save: save, rebuildIndex: rebuildIndex, storageAvailable: storageAvailable,
     filterBooks: filterBooks, findAuthorMatches: findAuthorMatches, booksByAuthor: booksByAuthor,
     findDuplicates: findDuplicates, matchesWish: matchesWish, counts: counts, letterCounts: letterCounts,
-    bookCard: bookCard, renderList: renderList, pieSVG: pieSVG, colorFor: colorFor,
+    bookCard: bookCard, renderList: renderList, appendMore: appendMore, prependMore: prependMore, setLoader: setLoader, pieSVG: pieSVG, colorFor: colorFor,
     STATUS_LABEL: STATUS_LABEL, LANG_LABEL: LANG_LABEL, STATUS_CLASS: STATUS_CLASS, FIC_LABEL: FIC_LABEL,
     LS_KEY: LS_KEY, cmpText: cmpText, titleKey: titleKey
   };
@@ -2587,7 +2724,42 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     return line;
   }
 
+  /* Lines from Bengali literature, each one checked against the text itself on
+     Bengali Wikisource (bn.wikisource.org) on 1 Jan 2027; the work is named so
+     he can see where it comes from. Nothing here is paraphrased or invented,
+     and a line with an uncertain attribution was left out. */
+  var QUOTES = [
+    { q: 'আমার মাথা নত করে দাও হে তোমার চরণ-ধূলার তলে।', a: 'রবীন্দ্রনাথ ঠাকুর', w: 'গীতাঞ্জলি, ১' },
+    { q: 'অন্তর মম বিকশিত কর অন্তরতর হে।', a: 'রবীন্দ্রনাথ ঠাকুর', w: 'গীতাঞ্জলি, ৫' },
+    { q: 'জগৎ জুড়ে উদার সুরে আনন্দ গান বাজে।', a: 'রবীন্দ্রনাথ ঠাকুর', w: 'গীতাঞ্জলি, ১৬' },
+    { q: 'আমার মিলন লাগি তুমি আসচ কবে থেকে।', a: 'রবীন্দ্রনাথ ঠাকুর', w: 'গীতাঞ্জলি, ৩৫' },
+    { q: 'আমার সোনার বাংলা, আমি তোমায় ভালোবাসি।', a: 'রবীন্দ্রনাথ ঠাকুর', w: 'গীতবিতান, স্বদেশ ১' },
+    { q: 'বল বীর— বল উন্নত মম শির!', a: 'কাজী নজরুল ইসলাম', w: 'অগ্নি-বীণা, বিদ্রোহী' },
+    { q: 'হাজার বছর ধ’রে আমি পথ হাঁটিতেছি পৃথিবীর পথে', a: 'জীবনানন্দ দাশ', w: 'বনলতা সেন' },
+    { q: 'আমার এই ‘ভব-ঘুরে’ জীবনের অপরাহ্ণ-বেলায় দাঁড়াইয়া ইহারই একটা অধ্যায় বলিতে বসিয়া আজ কত কথাই না মনে পড়িতেছে!', a: 'শরৎচন্দ্র চট্টোপাধ্যায়', w: 'শ্রীকান্ত, প্রথম পর্ব' },
+    { q: 'নিশ্চিন্দিপুর গ্রামের একেবারে উত্তরপ্রান্তে হরিহর রায়ের ক্ষুদ্র কোঠাবাড়ী।', a: 'বিভূতিভূষণ বন্দ্যোপাধ্যায়', w: 'পথের পাঁচালী' },
+    { q: 'সেই জ্যোৎস্নাময়ী রজনীতে দুই জনে নীরবে প্রান্তর পার হইয়া চলিল।', a: 'বঙ্কিমচন্দ্র চট্টোপাধ্যায়', w: 'আনন্দমঠ' }
+  ];
+  function quoteOfDay() {
+    var d = new Date();
+    var day = Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000);
+    return QUOTES[((day % QUOTES.length) + QUOTES.length) % QUOTES.length];
+  }
+  var qRot = Math.floor(Math.random() * QUOTES.length);
+  function loaderQuoteHTML() {
+    qRot = (qRot + 1) % QUOTES.length;
+    var q = QUOTES[qRot];
+    return '<span class="q-t">' + esc(q.q) + '</span><span class="q-b">' + esc(q.a) + ' · ' + esc(q.w) + '</span>';
+  }
+  if (BH.setLoader) BH.setLoader(loaderQuoteHTML);
+
   function renderHome() {
+    var qEl = $('#homeQuote');
+    if (qEl) {
+      var qd = quoteOfDay();
+      qEl.innerHTML = '<blockquote>' + esc(qd.q) + '</blockquote>' +
+        '<figcaption>' + esc(qd.a) + ' · ' + esc(qd.w) + '</figcaption>';
+    }
     var dests = $('#homeDests');
     if (dests) dests.innerHTML = destHTML();
     var h = $('#homeNumbers');
@@ -2624,6 +2796,45 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
         '<p>Try part of the title or the author, in Bengali or English letters.</p></div>'
     });
   }
+
+  /* bring in the next chunk before the reader hits the bottom of the list */
+  var moreObs = null;
+  function armMore(el) {
+    if (!el || !('IntersectionObserver' in window)) return;
+    if (!moreObs) {
+      moreObs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          var s = en.target, box = s.parentNode;
+          moreObs.unobserve(s);
+          if (!box) return;
+          if (s.className.indexOf('more-top') >= 0) BH.prependMore(box, 30);
+          else BH.appendMore(box, 30);
+          armMore(box);
+        });
+      }, { rootMargin: '700px 0px' });
+    }
+    moreObs.disconnect();
+    var s = el.querySelectorAll('.more-sentinel, .more-top');
+    for (var i = 0; i < s.length; i++) moreObs.observe(s[i]);
+  }
+
+  /* a fling straight to the top can land in the spacer that stands in for the
+     books already scrolled past; put the reader back on real books instead */
+  var padGuard = 0;
+  window.addEventListener('scroll', function () {
+    if (padGuard) return;
+    padGuard = requestAnimationFrame(function () {
+      padGuard = 0;
+      if (document.body.getAttribute('data-view') !== 'books') return;
+      var box = $('#results');
+      if (!box) return;
+      var pad = box.querySelector('.pad-top');
+      if (!pad) return;
+      var h = parseFloat(pad.style.height) || 0;
+      if (h > 0 && window.scrollY < h - 40) window.scrollTo(0, h);
+    });
+  }, { passive: true });
 
   function renderSearch() {
     paintScene();
@@ -2680,10 +2891,16 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
         '<p>Open the <b>Add</b> tab and enter your first book.</p>' +
         '<button class="cta" type="button" data-act="addfirst"><span class="plus">+</span> Add your first book</button></div>';
     } else {
-      emptyHTML = '<div class="empty"><div class="big">○</div><h3>Nothing found</h3>' +
-        '<p>Try part of the title or the author, in Bengali or English letters.<br>For example: “poth” or “রবীন্দ্র”.</p></div>';
+      if (ui.letter && !ui.q && ui.read === 'all' && !ui.fic && !ui.lang && !ui.lentOnly) {
+        emptyHTML = '<div class="empty"><div class="big">' + esc(ui.letter) + '</div><h3>No books under “' + esc(ui.letter) + '”</h3>' +
+          '<p>Tap <b>All</b> in the letter row to see every book, or add one whose title starts with ' + esc(ui.letter) + '.</p></div>';
+      } else {
+        emptyHTML = '<div class="empty"><div class="big">○</div><h3>Nothing found</h3>' +
+          '<p>Try part of the title or the author, in Bengali or English letters.<br>For example: “poth” or “রবীন্দ্র”.</p></div>';
+      }
     }
-    BH.renderList($('#results'), list, { limit: ui.limit, emptyHTML: emptyHTML, moreKey: 'search' });
+    BH.renderList($('#results'), list, { limit: ui.limit, emptyHTML: emptyHTML, moreKey: 'search', autoload: true });
+    armMore($('#results'));
   }
 
   /* ---------------- browse view ---------------- */
@@ -4107,7 +4324,11 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     var note = $('#scanNote'), lbl = $('#scanLabel');
     if (!file || ocrBusy) return;
     ocrBusy = true;
-    if (note) { note.hidden = false; note.classList.remove('bad'); note.textContent = 'Reading the cover\u2026 the first time also downloads the reading engine.'; }
+    if (note) {
+      note.hidden = false;
+      note.classList.remove('bad');
+      note.innerHTML = 'Reading the cover\u2026 the first time also downloads the reading engine.' + loaderQuoteHTML();
+    }
     if (lbl) lbl.textContent = 'Reading\u2026';
     ocrRun(file).then(function (text) {
       scanFill(text);
