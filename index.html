@@ -3166,8 +3166,11 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
      spaces. Clean it before anything else looks at it. */
   function cleanOcr(s) {
     s = String(s == null ? '' : s).replace(/[\r\n\t]+/g, ' ');
-    try { s = s.replace(/[^\p{L}\p{M}\p{N}\s.,'\u2019\-\u2013:;()&]/gu, ' '); }
-    catch (e) { s = s.replace(/[^0-9A-Za-z\u0980-\u09FF\s.,'\u2019\-\u2013:;()&]/g, ' '); }
+    /* Latin Extended-B is where a bad scan's look-alike letters live (ǂ, ǭ);
+       accents on names (García) must survive, so only that block goes */
+    s = s.replace(/[\u0180-\u024F]/g, ' ');
+    try { s = s.replace(/[^\p{L}\p{M}\p{N}\s.,'\u2019\-\u2013:;()&\/]/gu, ' '); }
+    catch (e) { s = s.replace(/[^0-9A-Za-z\u00C0-\u017F\u0980-\u09FF\s.,'\u2019\-\u2013:;()&\/]/g, ' '); }
     s = s.replace(/([\u0980-\u09FF])[0-9\u09e6-\u09ef]+(?=[\u0980-\u09FF])/g, '$1');
     s = s.replace(/([\u0980-\u09FF])[0-9\u09e6-\u09ef]+$/g, '$1');
     return s.replace(/\s+/g, ' ').trim();
@@ -3179,6 +3182,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     if (!s) return false;
     if (/[\u0980-\u09FF][0-9\u09e6-\u09ef]/.test(s)) return true;
     if (/\s{2,}/.test(s)) return true;
+    if (/[\u0180-\u024F]/.test(s)) return true;
     try { if (/[^\p{L}\p{M}\p{N}\s.,'\u2019\-\u2013:;()&\/]/u.test(s)) return true; } catch (e) {}
     return false;
   }
