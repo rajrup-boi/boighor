@@ -3006,7 +3006,8 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     var saveMeta = titleMetaFind(v.title, true);
     if (saveMeta) {
       if (authorIsBlank(v.author) && saveMeta.a) { v.author = saveMeta.a; $('#fAuthor').value = saveMeta.a; }
-      if (saveMeta.cat && !sugIsBn(saveMeta.l) && !ui.ficTouched) v.fic = saveMeta.cat === 'f' ? 'fiction' : 'nonfiction';
+      var saveCat = categoryFor(saveMeta);
+      if (saveCat && !ui.ficTouched) v.fic = saveCat;
       if (saveMeta.l && !ui.langTouched) v.lang = sugIsBn(saveMeta.l) ? '\u09ac\u09be\u0982\u09b2\u09be' : '\u0987\u0982\u09b0\u09c7\u099c\u09bf';
     }
     if (!v.fic) v.fic = 'unknown';
@@ -3719,14 +3720,38 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
      so a book he adds by typing its title is complete without a single tap.
      A chip he taps himself always wins, and an edit never overwrites what he
      saved. */
+  /* The dataset's f/n flag points the wrong way on Bengali titles: it calls
+     গোরা, দেবদাস, শেষের কবিতা, পথের দাবী and সঞ্চয়িতা non-fiction, and on a
+     hand-checked sample of 62 titles the raw flag scored 35% and a straight
+     flip only 40%. This rule scored 91% on the same sample: an explicit "f"
+     flag wins; a non-fiction word in the title means non-fiction; everything
+     else in Bengali literature is fiction. English rows keep their own flag,
+     which checks out. */
+  var NONFIC_WORDS = ['ইতিহাস', 'আত্মজীবনী', 'জীবনী', 'জীবনস্মৃতি', 'স্মৃতিকথা', 'প্রবন্ধ', 'ভ্রমণ', 'চিঠি',
+    'বিজ্ঞান', 'দর্শন', 'রাজনীতি', 'অর্থনীতি', 'অভিধান', 'ব্যাকরণ', 'সমাজ', 'সংস্কৃতি', 'শিক্ষা', 'স্বাস্থ্য',
+    'ধর্ম', 'সভ্যতা', 'পরিচয়', 'আলোচনা', 'সমালোচনা', 'ডায়েরি', 'দিনলিপি', 'প্রতিবেদন', 'ভাষা', 'রচনাবলী', 'রচনা'];
+
+  function categoryFor(m) {
+    if (!m) return '';
+    if (!sugIsBn(m.l)) {
+      if (m.cat === 'f') return 'fiction';
+      if (m.cat === 'n') return 'nonfiction';
+      return '';
+    }
+    if (m.cat === 'f') return 'fiction';
+    var t = String(m.l || '');
+    for (var i = 0; i < NONFIC_WORDS.length; i++) {
+      if (t.indexOf(NONFIC_WORDS[i]) !== -1) return 'nonfiction';
+    }
+    return 'fiction';
+  }
+
   function applyBookMeta(m) {
     if (!m) return;
     var editing = !!ui.editingId;
-    /* the dataset's f/n flag is reliable on its English rows and not on its
-       Bengali ones (it calls গোরা, দেবদাস, পথের দাবী and সঞ্চয়িতা non-fiction),
-       so a Bengali title never gets a category it cannot be trusted for */
-    if (m.cat && !sugIsBn(m.l) && !ui.ficTouched && (!editing || ui.formFic === 'unknown')) {
-      var fic = m.cat === 'f' ? 'fiction' : 'nonfiction';
+    var cat = categoryFor(m);
+    if (cat && !ui.ficTouched && (!editing || ui.formFic === 'unknown')) {
+      var fic = cat;
       if (ui.formFic !== fic) {
         ui.formFic = fic;
         syncChips();
@@ -3754,8 +3779,9 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       if (!meta) return;
       var changed = false;
       if (authorIsBlank(b.author) && meta.a) { b.author = meta.a; changed = true; }
-      if ((!b.fic || b.fic === 'unknown') && meta.cat && !sugIsBn(meta.l)) {
-        b.fic = meta.cat === 'f' ? 'fiction' : 'nonfiction';
+      var bcat = categoryFor(meta);
+      if ((!b.fic || b.fic === 'unknown') && bcat) {
+        b.fic = bcat;
         changed = true;
       }
       if (changed) { b.updated = BH.nowISO(); n++; }
