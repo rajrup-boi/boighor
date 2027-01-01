@@ -3787,6 +3787,9 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
      this one is keyed by the exact title rows it carries. It is fetched once,
      after the first paint, so the page stays as light as it is now. */
   var PUBIDX = null;
+  /* bump when the data file is replaced: the service worker keeps a cached
+     copy of the old one under the plain name */
+  var PUBIDX_VER = '2';
   var pubIdxState = 'idle';
   var titleRawsCache = null;
 
@@ -3807,7 +3810,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       try { fillPublisherFromTitle(titleMetaFind($('#fTitle').value, true)); } catch (e) {}
     }
     try {
-      fetch('publisher-index.json', { cache: 'force-cache' })
+      fetch('publisher-index.json?v=' + PUBIDX_VER, { cache: 'force-cache' })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(ready)
         .catch(function () { pubIdxState = 'failed'; });
