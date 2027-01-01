@@ -1435,7 +1435,7 @@ main { padding-top: 8px; }
     <div class="searchbox" id="searchWrap">
       <span class="mag"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.6 16.6 21 21"/></svg></span>
       <input id="q" type="search" autocomplete="off" spellcheck="false"
-             placeholder="Search your shelf, or any book" aria-label="Search">
+             placeholder="Search your books by title or author" aria-label="Search your books">
       <button class="clr" id="qClear" type="button" aria-label="Clear">✕</button>
     </div>
     <div id="authorBanner"></div>
@@ -3904,10 +3904,13 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   function boughtWish(id) {
     var w = S.wishes.find(function (x) { return x.id === id; });
     if (!w) return;
-    var b = BH.cleanBook({ title: w.title, author: w.author || 'Unknown', publisher: w.publisher, notes: w.note, fic: 'fiction' });
+    /* no invented "Unknown": a blank author is filled from the title list, and
+       if the list does not know it the card offers one tap to set it */
+    var b = BH.cleanBook({ title: w.title, author: w.author || '', publisher: w.publisher, notes: w.note, fic: 'fiction' });
     b.added = BH.nowISO();
     S.books.push(b);
     S.wishes = S.wishes.filter(function (x) { return x.id !== id; });
+    fillMissingDetails();
     BH.rebuildIndex(); BH.save(true); renderAll();
     if (ui.view === 'home') renderQuick();
     toast('Moved into your library: ' + b.title);
