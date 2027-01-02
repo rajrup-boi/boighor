@@ -7284,8 +7284,14 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     });
 
     document.addEventListener('click', function (e) {
-      var sub = e.target.closest('[data-sub]');
-      if (!sub) return;
+      var t = e.target;
+      if (!t || !t.closest) return;
+      /* typing into a field must never be read as a tap on the page: the body
+         itself carries data-sub for theming, so closest() would find it and
+         re-render the page under the caret */
+      if (t.closest('input, textarea, select, label')) return;
+      var sub = t.closest('[data-sub]');
+      if (!sub || sub === document.body || sub === document.documentElement) return;
       var kind = sub.getAttribute('data-sub');
       if (!kind) return;
       setSub(kind, sub.getAttribute('data-arg') || '');
