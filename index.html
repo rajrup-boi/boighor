@@ -3592,7 +3592,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       cells = line.split('\t');
     } else if (line.indexOf('|') !== -1) {
       cells = line.split('|');
-    } else if (line.indexOf('\u2014') !== -1) {
+    } else if (line.indexOf('\u2014') !== -1 && (line.match(/,/g) || []).length < 2) {
       /* a list pasted from a reading note puts an em dash between the title
          and the author. It is a column separator, and it beats a comma inside
          the author cell ("ট্যালবট মান্ডি, অনুবাদ: দীপ্তজিৎ মিশ্র"). Only the
@@ -3686,6 +3686,12 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       var rowHead = rowNoPrefix(line);
       if (rowHead) line = line.slice(rowHead.length).trim();
       var cells = splitCells(line);
+      /* With pipe, tab, or comma columns, the em dash can still divide the title and author inside cell zero. */
+      var titleDash = String(cells[0] || '').indexOf('\u2014');
+      if (titleDash !== -1) {
+        var titleCell = cells[0];
+        cells.splice(0, 1, titleCell.slice(0, titleDash), titleCell.slice(titleDash + 1));
+      }
       /* a table copied out of a document leaves the first cell of a real row
          empty, the row number having been its own cell on its own line */
       while (cells.length > 1 && !String(cells[0] || '').trim()) cells = cells.slice(1);
@@ -3707,10 +3713,11 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       }
       var title = cleanTitleCell(cells[0], hadNum);
       if (!title) { skipped.push({ raw: line, why: 'empty' }); continue; }
+      var authorCells = cells.slice(1, cells.length > 2 ? -1 : cells.length);
       out.push({
         title: title,
-        author: (cells[1] || '').trim(),
-        publisher: (cells[2] || '').trim(),
+        author: authorCells.map(function (c) { return String(c || '').trim(); }).filter(Boolean).join(', '),
+        publisher: cells.length > 2 ? String(cells[cells.length - 1] || '').trim() : '',
         rawLine: line
       });
     }
@@ -3725,8 +3732,8 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     /* Latin Extended-B is where a bad scan's look-alike letters live (ǂ, ǭ);
        accents on names (García) must survive, so only that block goes */
     s = s.replace(/[\u0180-\u024F]/g, ' ');
-    try { s = s.replace(/[^\p{L}\p{M}\p{N}\s.,'\u2019\-\u2013:;()&\/]/gu, ' '); }
-    catch (e) { s = s.replace(/[^0-9A-Za-z\u00C0-\u017F\u0980-\u09FF\s.,'\u2019\-\u2013:;()&\/]/g, ' '); }
+    try { s = s.replace(/[^\p{L}\p{M}\p{N}\s.,'\u2019\-\u2013\u2014:;()&\/]/gu, ' '); }
+    catch (e) { s = s.replace(/[^0-9A-Za-z\u00C0-\u017F\u0980-\u09FF\s.,'\u2019\-\u2013\u2014:;()&\/]/g, ' '); }
     /* a digit wedged inside a Bengali word is scan noise, but a Bengali
        numeral belongs to the title ("২০০১: আ স্পেস ওডিসি"), so the letter on
        each side has to be a letter and not a digit itself */
@@ -3742,7 +3749,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     if (/[\u0980-\u09FF][0-9\u09e6-\u09ef]/.test(s)) return true;
     if (/\s{2,}/.test(s)) return true;
     if (/[\u0180-\u024F]/.test(s)) return true;
-    try { if (/[^\p{L}\p{M}\p{N}\s.,'\u2019\-\u2013:;()&\/]/u.test(s)) return true; } catch (e) {}
+    try { if (/[^\p{L}\p{M}\p{N}\s.,'\u2019\-\u2013\u2014:;()&\/]/u.test(s)) return true; } catch (e) {}
     return false;
   }
 
