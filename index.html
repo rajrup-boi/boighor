@@ -2138,12 +2138,25 @@ body[data-sub="finished"] .empty p { color: #8A7A72; }
 }
 .bk-pillrow::-webkit-scrollbar { display: none; }
 @media (max-width: 430px) {
-  #view-books .bk-pill { font-size: 10.5px; padding: 6px 8px; gap: 3px; }
-  #view-books .bk-pill svg { display: none; }
-  #view-books .bk-pill { padding: 8px 11px; }
-  #view-books .bk-pillrow { gap: 4px; }
-  #view-books .bk-sort { width: 34px; height: 34px; }
+  #view-books .bk-pill { font-size: 10px; padding: 6px 6px; gap: 2px; }
+  #view-books .bk-pill svg { width: 9px; height: 9px; }
+  #view-books .bk-pillrow { gap: 3px; }
+  #view-books .bk-sort { width: 32px; height: 32px; }
 }
+
+/* icon weights, matched to his mockup */
+#view-books .bk-count svg { width: 13px; height: 13px; }
+#view-books .bk-pill svg { width: 11px; height: 11px; }
+#view-books .bk-sort svg { width: 13px; height: 13px; }
+#view-books .bk-now .lbl svg { width: 11px; height: 11px; }
+#view-books .bk-toggle svg { width: 13px; height: 13px; }
+#view-books .bk-toggle button { width: 32px; height: 28px; }
+#view-books .bk-go svg { width: 15px; height: 15px; }
+#view-books .bk-search .mag svg { width: 17px; height: 17px; }
+body[data-view="books"] .tabbar .ti svg { width: 19px; height: 19px; }
+body[data-view="books"] .tabbar button[data-view="add"] .ti { width: 42px; height: 42px; }
+body[data-view="books"] .tabbar button[data-view="add"] .ti svg { width: 18px; height: 18px; }
+body[data-view="books"] .bk-cell .chip svg { width: 9px; height: 9px; }
 /* the empty card, lit for this page */
 #view-books .empty {
   background: #FFFCF7; border: 1px solid #F3E4D2; border-radius: 20px;
@@ -2250,6 +2263,8 @@ body[data-sub="finished"] .empty p { color: #8A7A72; }
   display: flex; flex-direction: column; justify-content: center; align-items: center;
   padding: 10px 8px; text-align: center;
 }
+.bk-cell .cover.has img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.book .bcover { flex: 0 0 42px; width: 42px; height: 58px; object-fit: cover; border-radius: 4px; margin: 10px 0 10px 10px; background: #EDE3D6; }
 .bk-cell .cover::before {
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px;
   background: rgba(0,0,0,.16);
@@ -3423,8 +3438,10 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     if (b.fic === 'fiction') tags.push('<span class="tag fic">Fiction</span>');
     else if (b.fic === 'nonfiction') tags.push('<span class="tag fic">Non-fiction</span>');
     else tags.push('<button type="button" class="tag fic set-cat" data-act="set-category" data-id="' + esc(b.id) + '">Set category</button>');
+    var cov = window.BH_COVERS && window.BH_COVERS[b.id];
     return '<article class="book" data-id="' + esc(b.id) + '" style="--c:' + c + '">' +
       '<div class="spine"></div>' +
+      (cov ? '<img class="bcover" src="' + cov + '" alt="" loading="lazy">' : '') +
       '<div class="binfo">' +
       '<h3>' + esc(b.title) + '</h3>' +
       (authorKnown(b) ? '<p class="bauthor">' + esc(b.author) + '</p>' : '') +
@@ -4298,11 +4315,14 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
   }
 
   function shelfCard(b) {
+    var cov = window.BH_COVERS && window.BH_COVERS[b.id];
     return '<article class="bk-cell book" data-id="' + esc(b.id) + '">' +
-      '<div class="cover" style="background:' + coverGradient(b) + '">' +
-      '<span class="t">' + esc(b.title) + '</span>' +
-      (bkAuthorOk(b) ? '<span class="a">' + esc(b.author) + '</span>' : '') +
-      '</div>' +
+      (cov
+        ? '<div class="cover has"><img src="' + esc(cov) + '" alt="" loading="lazy"></div>'
+        : '<div class="cover" style="background:' + coverGradient(b) + '">' +
+          '<span class="t">' + esc(b.title) + '</span>' +
+          (bkAuthorOk(b) ? '<span class="a">' + esc(b.author) + '</span>' : '') +
+          '</div>') +
       '<p class="nm">' + esc(b.title) + '</p>' +
       (bkAuthorOk(b) ? '<p class="au">' + esc(b.author) + '</p>' : '') +
       '<span class="chip ' + BH.STATUS_CLASS[b.status] + '">' + BH.STATUS_LABEL[b.status] + '</span>' +
@@ -6993,6 +7013,24 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
   }
   if (document.readyState === 'complete') setTimeout(start, 500);
   else window.addEventListener('load', function () { setTimeout(start, 500); });
+})();
+
+/* real cover images, when his library has them: a small keyed file */
+(function () {
+  function load() {
+    try {
+      fetch('covers.json?v=3', { cache: 'force-cache' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (!d || typeof d !== 'object') return;
+          window.BH_COVERS = d;
+          try { if (window.BHUI && window.BHUI.renderAll) window.BHUI.renderAll(); } catch (e) {}
+        })
+        .catch(function () {});
+    } catch (e) {}
+  }
+  if (document.readyState === 'complete') setTimeout(load, 400);
+  else window.addEventListener('load', function () { setTimeout(load, 400); });
 })();
 </script>
 </body>
