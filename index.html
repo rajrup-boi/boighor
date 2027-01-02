@@ -2253,7 +2253,7 @@ body[data-view="books"] .tabbar button[data-view="add"] .ti svg { width: 18px; h
 .bk-row { margin: 0 0 24px; }
 .bk-row:last-child { margin-bottom: 0; }
 .bk-stand-row {
-  position: relative; display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 14px;
+  position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 14px;
 }
 .bk-top { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .bk-top .cover {
@@ -2301,7 +2301,7 @@ body[data-view="books"] .tabbar button[data-view="add"] .ti svg { width: 18px; h
   background: linear-gradient(180deg, rgba(72, 36, 14, .42), rgba(72, 36, 14, 0));
 }
 .bk-caps {
-  display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 14px; margin-top: 19px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 14px; margin-top: 19px;
 }
 .bk-cap { text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .bk-cap .nm {
