@@ -2156,7 +2156,7 @@ body[data-sub="finished"] .empty p { color: #8A7A72; }
 body[data-view="books"] .tabbar .ti svg { width: 19px; height: 19px; }
 body[data-view="books"] .tabbar button[data-view="add"] .ti { width: 42px; height: 42px; }
 body[data-view="books"] .tabbar button[data-view="add"] .ti svg { width: 18px; height: 18px; }
-body[data-view="books"] .bk-cell .chip svg { width: 9px; height: 9px; }
+
 /* the empty card, lit for this page */
 #view-books .empty {
   background: #FFFCF7; border: 1px solid #F3E4D2; border-radius: 20px;
@@ -2248,64 +2248,76 @@ body[data-view="books"] .bk-cell .chip svg { width: 9px; height: 9px; }
 
 #view-books .letters { margin-top: 8px; }
 
-/* the shelf grid */
-.bk-grid {
-  display: grid; grid-template-columns: repeat(3, 1fr);
-  gap: 26px 14px; margin: 18px 0 0;
+/* the shelf grid: a row of books standing on one wooden plank */
+.bk-grid { display: block; margin: 18px 0 0; }
+.bk-row { margin: 0 0 24px; }
+.bk-row:last-child { margin-bottom: 0; }
+.bk-stand-row {
+  position: relative; display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 14px;
 }
-.bk-cell {
-  position: relative; text-align: center; cursor: pointer;
-  padding: 0 0 16px;
-}
-.bk-cell .cover {
-  position: relative; width: 100%; aspect-ratio: .68; border-radius: 4px 7px 7px 4px;
-  overflow: hidden; box-shadow: 0 10px 18px rgba(60, 30, 20, .26), 0 2px 0 rgba(255,255,255,.35) inset;
-  display: flex; flex-direction: column; justify-content: center; align-items: center;
+.bk-top { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bk-top .cover {
+  position: relative; width: 100%; aspect-ratio: .68; border-radius: 3px 6px 6px 3px;
+  overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center;
   padding: 10px 8px; text-align: center;
+  transform: rotate(var(--tilt, 0deg)); transform-origin: 50% 100%;
+  filter: drop-shadow(3px 7px 5px rgba(70, 35, 15, .30)) drop-shadow(1px 1px 0 rgba(255,255,255,.25));
 }
-.bk-cell .cover.has img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.bk-top:active .cover { transform: rotate(var(--tilt, 0deg)) translateY(1px); }
+.bk-top .cover.has img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .book .bcover { flex: 0 0 42px; width: 42px; height: 58px; object-fit: cover; border-radius: 4px; margin: 10px 0 10px 10px; background: #EDE3D6; }
-.bk-cell .cover::before {
+.bk-top .cover::before {
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px;
   background: rgba(0,0,0,.16);
 }
-.bk-cell .cover .t {
+.bk-top .cover .t {
   font-family: 'Playfair Display', 'Noto Serif Bengali', Georgia, serif;
   font-size: 11px; line-height: 1.25; font-weight: 600; color: #fff;
   text-shadow: 0 1px 3px rgba(0,0,0,.35);
   display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
   overflow: hidden; word-break: break-word;
 }
-.bk-cell .cover .a {
+.bk-top .cover .a {
   font-size: 8.5px; color: rgba(255,255,255,.82); margin-top: 5px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
 }
-.bk-cell::after {
-  content: ''; position: absolute; left: -7px; right: -7px; bottom: 0; height: 9px;
-  border-radius: 4px;
-  background: linear-gradient(180deg, #E0B27A 0%, #C08A4E 55%, #9A6535 100%);
-  box-shadow: 0 7px 12px rgba(90, 50, 20, .30), 0 1px 0 rgba(255,255,255,.45) inset;
+/* the plank: one continuous board under the whole row of books */
+.bk-stand-row .plank {
+  position: absolute; left: -7px; right: -7px; top: 100%; height: 13px; z-index: 1;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(180deg, rgba(112, 64, 26, .16) 0 1px, rgba(255, 255, 255, 0) 1px 4px),
+    repeating-linear-gradient(180deg, rgba(255, 226, 180, .10) 0 2px, rgba(120, 68, 28, .05) 2px 7px),
+    linear-gradient(180deg, #F2CD9B 0%, #DEAC6C 26%, #C68D4E 62%, #9A6535 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, 0 1px 0 rgba(255, 246, 226, .95),
+              0 7px 11px rgba(95, 55, 25, .30);
 }
-.bk-cell .nm {
-  font-size: 12.5px; font-weight: 600; color: #2C0A55; margin: 9px 2px 0;
+.bk-stand-row .plank::before {
+  content: ''; position: absolute; left: 2px; right: 2px; top: 0; height: 2px; border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, rgba(255, 242, 210, .95), rgba(255, 242, 210, 0));
+}
+.bk-stand-row .plank::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px;
+  background: linear-gradient(180deg, rgba(72, 36, 14, .42), rgba(72, 36, 14, 0));
+}
+.bk-caps {
+  display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 14px; margin-top: 19px;
+}
+.bk-cap { text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bk-cap .nm {
+  font-size: 12.5px; font-weight: 600; color: #2C0A55; margin: 0 2px;
   line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   overflow: hidden; word-break: break-word;
 }
-.bk-cell .au { font-size: 10.5px; color: #8A7A72; margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bk-cell .chip {
+.bk-cap .au { font-size: 10.5px; color: #8A7A72; margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-cap .chip {
   display: inline-flex; align-items: center; gap: 4px; margin-top: 6px;
   border-radius: 999px; padding: 3px 9px; font-size: 10px; font-weight: 700;
 }
-.bk-cell .chip.st-read { background: #E3F5EA; color: #1F7A4D; }
-.bk-cell .chip.st-reading { background: #FBE3EF; color: #C2408A; }
-.bk-cell .chip.st-unread { background: #E9E4F8; color: #5B2A86; }
-.bk-cell .chip svg { width: 11px; height: 11px; }
-#view-books .bk-cell.book {
-  display: block; background: none; border: 0; margin: 0; overflow: visible;
-  box-shadow: none; cursor: pointer;
-}
-#view-books .bk-cell.book:active .cover { transform: translateY(1px); }
-.bk-more { grid-column: 1 / -1; }
+.bk-cap .chip.st-read { background: #E3F5EA; color: #1F7A4D; }
+.bk-cap .chip.st-reading { background: #FBE3EF; color: #C2408A; }
+.bk-cap .chip.st-unread { background: #E9E4F8; color: #5B2A86; }
+.bk-cap .chip svg { width: 9px; height: 9px; }
 .bk-more {
   display: block; width: 100%; margin: 22px 0 0; padding: 13px;
   border-radius: 999px; border: 1px solid #E7D5BF; background: #fff;
@@ -4314,19 +4326,46 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     return !!a && !BK_NO_AUTHOR.test(a);
   }
 
-  function shelfCard(b) {
+  /* each book leans back against the wall a little, and no two in a row at the same angle */
+  var BK_TILTS = [-1.7, -0.7, 1.1, -2.2, 0.5, -1.2, -0.4, 1.5, -1.9, 0.2, -2.5, -0.9];
+  function bkTilt(b) {
+    var s = String(b.id || '') + '|' + (b.title || ''), n = 0;
+    for (var i = 0; i < s.length; i++) n = (n * 31 + s.charCodeAt(i)) % 100003;
+    return BK_TILTS[n % BK_TILTS.length];
+  }
+
+  function shelfTop(b) {
     var cov = window.BH_COVERS && window.BH_COVERS[b.id];
-    return '<article class="bk-cell book" data-id="' + esc(b.id) + '">' +
+    var tilt = '--tilt:' + bkTilt(b) + 'deg';
+    return '<div class="bk-top" data-id="' + esc(b.id) + '">' +
       (cov
-        ? '<div class="cover has"><img src="' + esc(cov) + '" alt="" loading="lazy"></div>'
-        : '<div class="cover" style="background:' + coverGradient(b) + '">' +
+        ? '<div class="cover has" style="' + tilt + '"><img src="' + esc(cov) + '" alt="" loading="lazy"></div>'
+        : '<div class="cover" style="' + tilt + ';background:' + coverGradient(b) + '">' +
           '<span class="t">' + esc(b.title) + '</span>' +
           (bkAuthorOk(b) ? '<span class="a">' + esc(b.author) + '</span>' : '') +
           '</div>') +
+      '</div>';
+  }
+
+  function shelfCap(b) {
+    return '<div class="bk-cap" data-id="' + esc(b.id) + '">' +
       '<p class="nm">' + esc(b.title) + '</p>' +
       (bkAuthorOk(b) ? '<p class="au">' + esc(b.author) + '</p>' : '') +
       '<span class="chip ' + BH.STATUS_CLASS[b.status] + '">' + BH.STATUS_LABEL[b.status] + '</span>' +
-      '</article>';
+      '</div>';
+  }
+
+  function shelfRows(list) {
+    var html = '';
+    for (var i = 0; i < list.length; i += 3) {
+      var grp = list.slice(i, i + 3);
+      html += '<div class="bk-row">' +
+        '<div class="bk-stand-row">' + grp.map(shelfTop).join('') +
+          '<span class="plank" aria-hidden="true"></span></div>' +
+        '<div class="bk-caps">' + grp.map(shelfCap).join('') + '</div>' +
+        '</div>';
+    }
+    return html;
   }
 
   function booksEmptyHTML() {
@@ -4441,7 +4480,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     var more = list.length > limit
       ? '<button type="button" class="bk-more" id="bkMore">Show ' + bn(Math.min(60, list.length - limit)) + ' more of ' + bn(list.length) + '</button>'
       : '';
-    out.innerHTML = slice.map(shelfCard).join('') + more;
+    out.innerHTML = shelfRows(slice) + more;
   }
 
   function renderBrowse() {
