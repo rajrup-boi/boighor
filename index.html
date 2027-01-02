@@ -3690,7 +3690,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       if (!l) continue;
       if (ROWNO_LINE.test(l)) { skipped.push({ raw: l, why: 'rowno' }); continue; }
       var noCols = l.indexOf('\t') === -1 && l.indexOf('|') === -1 && l.indexOf('\u2014') === -1 &&
-        !/\s{2,}/.test(l) && l.indexOf(',') === -1 && !rowNoPrefix(l);
+        l.indexOf(' - ') === -1 && !/\s{2,}/.test(l) && l.indexOf(',') === -1 && !rowNoPrefix(l);
       if (noCols && lines.length) {
         var nextRow = '';
         for (var ni = li + 1; ni < raw.length; ni++) {
@@ -3712,7 +3712,11 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       /* the row number belongs to the line, not to its title cell */
       var rowHead = rowNoPrefix(line);
       if (rowHead) line = line.slice(rowHead.length).trim();
-      var cells = splitCells(line);
+      var hyphenAt = line.indexOf(' - ');
+      var hasColumns = line.indexOf('\t') !== -1 || line.indexOf('|') !== -1 || line.indexOf('\u2014') !== -1;
+      var cells = !hasColumns && hyphenAt !== -1
+        ? [line.slice(0, hyphenAt), line.slice(hyphenAt + 3)]
+        : splitCells(line);
       /* With pipe, tab, or comma columns, the em dash can still divide the title and author inside cell zero. */
       var titleDash = String(cells[0] || '').indexOf('\u2014');
       if (titleDash !== -1) {
@@ -3736,7 +3740,13 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
          "হরিপদ ভৌমিক (আখরকথা / গাঙচিল)" is author + publisher, kept as written */
       if (cells.length === 2) {
         var pm = cells[1].match(/^(.*\S)\s*\(([^()]*\S)\)\s*$/);
-        if (pm) cells = [cells[0], pm[1].trim(), pm[2].trim()];
+        if (pm) {
+          var suffix = pm[2].trim();
+          var isCredit = /^(?:translated|translator|edited|editor|collected|compiled)\b|^as\s+listed\b/i.test(suffix) ||
+            /^(?:অনুবাদক?|সম্পাদনা|সম্পাদিত|সংকলন)(?:$|[\s:：,])/.test(suffix);
+          if (isCredit) cells[1] = pm[1].trim() + ', ' + suffix;
+          else cells = [cells[0], pm[1].trim(), suffix];
+        }
       }
       var title = cleanTitleCell(cells[0], hadNum);
       if (!title) { skipped.push({ raw: line, why: 'empty' }); continue; }
