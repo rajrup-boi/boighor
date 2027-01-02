@@ -3614,6 +3614,20 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   }
   var HEADER_WORDS = /(title|book name|author|editor|publisher|বইয়ের|নাম|লেখক|লিখক|সম্পাদক|প্রকাশক|প্রকাশ)/i;
 
+  /* the first cell of a header row: "#", "No", "Sl", "Sr", or the Bengali
+     equivalents */
+  var HDR_FIRST = /^(#|no\.?|sl\.?|sr\.?|s\.?\s*no\.?|sl\.?\s*no\.?|ক্রম|ক্রমিক|নং)$/i;
+
+  function isHeaderRow(cells) {
+    if (cells.length < 2) return false;
+    var first = String(cells[0] || '').trim();
+    var rest = cells.slice(1).map(function (c) { return cleanOcr(c); });
+    var anyHeader = rest.some(function (c) { return HEADER_WORDS.test(c); });
+    if (HDR_FIRST.test(first) && anyHeader) return true;
+    if (HEADER_WORDS.test(cleanOcr(cells[0])) && HEADER_WORDS.test(cleanOcr(cells[1] || ''))) return true;
+    return rest.length >= 2 && HEADER_WORDS.test(rest[0]) && HEADER_WORDS.test(rest[1]);
+  }
+
   function cleanTitleCell(cell, hadNumberCell) {
     cell = String(cell || '').trim();
     if (ROWNO_ONLY.test(cell) && hadNumberCell) return '';
@@ -3622,20 +3636,25 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     return cell;
   }
 
+  /* a line that is nothing but a row number: a table copied out of a document
+     puts the number in its own cell, on its own line */
+  var ROWNO_LINE = new RegExp('^[0-9' + BN_DIGITS + ']{1,4}\\s*[.):]?$');
+
   function parseBulk(text) {
     var raw = String(text || '').split(/\r?\n/);
-    var lines = [];
+    var lines = [], skipped = [];
     /* a title split across two lines arrives as a line with no columns at all:
        it belongs to the row above it, not to a row of its own */
     for (var li = 0; li < raw.length; li++) {
       var l = raw[li].replace(/\u00a0/g, ' ').trim();
       if (!l) continue;
+      if (ROWNO_LINE.test(l)) { skipped.push({ raw: l, why: 'rowno' }); continue; }
       var noCols = l.indexOf('\t') === -1 && l.indexOf('|') === -1 && l.indexOf('\u2014') === -1 &&
         !/\s{2,}/.test(l) && l.indexOf(',') === -1 && !rowNoPrefix(l);
       if (noCols && lines.length) { lines[lines.length - 1] += ' ' + l; continue; }
       lines.push(l);
     }
-    var out = [], skipped = [];
+    var out = [];
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i].trim();
       if (!line) continue;
@@ -3643,8 +3662,11 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       var rowHead = rowNoPrefix(line);
       if (rowHead) line = line.slice(rowHead.length).trim();
       var cells = splitCells(line);
+      /* a table copied out of a document leaves the first cell of a real row
+         empty, the row number having been its own cell on its own line */
+      while (cells.length > 1 && !String(cells[0] || '').trim()) cells = cells.slice(1);
       /* a header row from the spreadsheet is not a book */
-      if (cells.length > 1 && HEADER_WORDS.test(cleanOcr(cells[0])) && HEADER_WORDS.test(cleanOcr(cells[1] || ''))) {
+      if (isHeaderRow(cells)) {
         skipped.push({ raw: line, why: 'header' });
         continue;
       }
