@@ -1,8 +1,11 @@
 /* Rajrup's Bookshelf — service worker
-   Network-first for the page so a new build is picked up as soon as he opens it online,
-   with the cached copy only as the offline fallback. */
-var CACHE = 'bookshelf-v2';
+   v3: the page is network-first with a short timeout so a slow connection
+   falls back to the copy on the phone instead of leaving a half-drawn screen,
+   and every asset it asks for comes from one version of the app. */
+var CACHE = 'bookshelf-v3';
 var SHELL = ['./', './index.html', './manifest.webmanifest'];
+/* how long the network gets before the cached page is used */
+var PAGE_TIMEOUT = 3500;
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
@@ -22,6 +25,46 @@ self.addEventListener('activate', function (e) {
   );
 });
 
+function cachePut(req, res) {
+  if (!res || res.status !== 200 || res.type === 'opaque') return;
+  var copy = res.clone();
+  caches.open(CACHE).then(function (c) { c.put(req, copy); }).catch(function () {});
+}
+
+function cachedPage(req) {
+  return caches.match(req).then(function (hit) {
+    return hit || caches.match('./index.html') || caches.match('./');
+  });
+}
+
+/* network first, but never wait longer than PAGE_TIMEOUT for it: the fresh
+   copy is still stored for the next open */
+function pageFromNetwork(req) {
+  var net = fetch(req).then(function (res) {
+    cachePut(req, res);
+    return res;
+  });
+  return new Promise(function (resolve) {
+    var settled = false;
+    var timer = setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      cachedPage(req).then(function (hit) { resolve(hit || fetch(req)); });
+    }, PAGE_TIMEOUT);
+    net.then(function (res) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(res);
+    }, function () {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      cachedPage(req).then(function (hit) { resolve(hit || Response.error()); });
+    });
+  });
+}
+
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
@@ -34,32 +77,19 @@ self.addEventListener('fetch', function (e) {
   var isPage = req.mode === 'navigate' || accept.indexOf('text/html') !== -1;
 
   if (isPage) {
-    e.respondWith(
-      fetch(req).then(function (res) {
-        if (res && res.status === 200) {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put(req, copy); });
-        }
-        return res;
-      }).catch(function () {
-        return caches.match(req).then(function (hit) {
-          return hit || caches.match('./index.html') || caches.match('./');
-        });
-      })
-    );
+    e.respondWith(pageFromNetwork(req));
     return;
   }
 
+  /* assets: the cached copy paints instantly, the network refreshes it */
   e.respondWith(
     caches.match(req).then(function (hit) {
-      if (hit) return hit;
-      return fetch(req).then(function (res) {
-        if (res && res.status === 200) {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put(req, copy); });
-        }
+      var net = fetch(req).then(function (res) {
+        cachePut(req, res);
         return res;
-      }).catch(function () { return hit; });
+      });
+      if (hit) { net.catch(function () {}); return hit; }
+      return net.catch(function () { return hit || Response.error(); });
     })
   );
 });
