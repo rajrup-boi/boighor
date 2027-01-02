@@ -3636,7 +3636,23 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     if (head.indexOf(':') !== -1 && /^(1[4-9][0-9]{2}|2[01][0-9]{2})$/.test(latin)) return '';
     return head;
   }
-  var HEADER_WORDS = /(title|book name|author|editor|publisher|বইয়ের|নাম|লেখক|লিখক|সম্পাদক|প্রকাশক|প্রকাশ)/i;
+  var HEADER_WORDS = /(title|book name|author|editor|translator|publisher|বইয়ের|নাম|লেখক|লিখক|সম্পাদক|প্রকাশক|প্রকাশ)/i;
+  var HEADER_LABEL_TOKEN = /^(title|book|name|author|editor|translator|publisher|বইয়ের|নাম|লেখক|লিখক|সম্পাদক|প্রকাশক|প্রকাশ|of|the|and|s)$/i;
+
+  /* A header cell can contain a short label, not a label followed by a value. */
+  function isHeaderLabel(cell) {
+    var s = cleanOcr(cell).trim();
+    s = s.replace(/^[^A-Za-z\u0980-\u09FF0-9\u09e6-\u09ef]+|[^A-Za-z\u0980-\u09FF0-9\u09e6-\u09ef]+$/g, '').trim();
+    s = s.replace(/[:：]\s*$/, '').trim();
+    if (!s || s.length > 24 || /[0-9\u09e6-\u09ef]/.test(s)) return false;
+    var words = s.match(/[A-Za-z\u0980-\u09FF]+/g) || [];
+    if (!words.length || words.length > 3 || !HEADER_WORDS.test(s)) return false;
+    return words.every(function (word) { return HEADER_LABEL_TOKEN.test(word); });
+  }
+
+  function stripFieldLabel(cell) {
+    return String(cell || '').replace(/^\s*(?:author|editor|publisher|writer|লেখক|লিখক|সম্পাদক|প্রকাশক)\s*(?:(?::|：|[-–—])\s*|\s+)/i, '').trim();
+  }
 
   /* the first cell of a header row: "#", "No", "Sl", "Sr", or the Bengali
      equivalents */
@@ -3645,11 +3661,11 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   function isHeaderRow(cells) {
     if (cells.length < 2) return false;
     var first = String(cells[0] || '').trim();
-    var rest = cells.slice(1).map(function (c) { return cleanOcr(c); });
-    var anyHeader = rest.some(function (c) { return HEADER_WORDS.test(c); });
+    var rest = cells.slice(1);
+    var anyHeader = rest.some(isHeaderLabel);
     if (HDR_FIRST.test(first) && anyHeader) return true;
-    if (HEADER_WORDS.test(cleanOcr(cells[0])) && HEADER_WORDS.test(cleanOcr(cells[1] || ''))) return true;
-    return rest.length >= 2 && HEADER_WORDS.test(rest[0]) && HEADER_WORDS.test(rest[1]);
+    if (isHeaderLabel(cells[0]) && isHeaderLabel(cells[1] || '')) return true;
+    return rest.length >= 2 && isHeaderLabel(rest[0]) && isHeaderLabel(rest[1]);
   }
 
   function cleanTitleCell(cell, hadNumberCell) {
@@ -3727,8 +3743,8 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       var authorCells = cells.slice(1, cells.length > 2 ? -1 : cells.length);
       out.push({
         title: title,
-        author: authorCells.map(function (c) { return String(c || '').trim(); }).filter(Boolean).join(', '),
-        publisher: cells.length > 2 ? String(cells[cells.length - 1] || '').trim() : '',
+        author: authorCells.map(function (c) { return stripFieldLabel(c); }).filter(Boolean).join(', '),
+        publisher: cells.length > 2 ? stripFieldLabel(cells[cells.length - 1]) : '',
         rawLine: line
       });
     }
