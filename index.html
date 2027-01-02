@@ -3483,6 +3483,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
 
   /* ---------------- text normalisation ---------------- */
   var ZERO = /[\u200b-\u200d\ufeff]/g;
+  var HAS_BN = /[\u0980-\u09FF]/;
 
   function norm(s) {
     if (!s) return '';
@@ -3545,8 +3546,9 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
   /* searchable forms of one string */
   function forms(s) {
     var n = norm(s);
-    var lat = latinLoose(toLatin(n));
-    return { n: n, lat: lat, sk: skeleton(lat) };
+    var raw = toLatin(n);
+    var lat = latinLoose(raw);
+    return { n: n, lat: lat, raw: raw, bn: HAS_BN.test(n) };
   }
 
   /* ---------------- Bengali letter index ---------------- */
@@ -3686,22 +3688,35 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
   }
 
   /* ---------------- search ---------------- */
+  /* consonants only, doubles kept: the bridge between Latin typing and
+     Bengali text, without the old skeleton collapse that made নদী and আনন্দ
+     look alike */
+  function cons(s) { return String(s || '').replace(/[aeiou]/g, ''); }
+
   function tokenHit(tok, field) {
+    if (!field) return false;
+    /* the text itself, exactly as typed, normalised for spacing/punctuation */
     if (field.n.indexOf(tok) !== -1) return true;
-    var lat = latinLoose(toLatin(tok));
-    if (lat && field.lat.indexOf(lat) !== -1) return true;
-    if (lat) {
-      /* a short skeleton must land on the start of a word: "gr" for গোরা
-         otherwise turned up inside হিমু সমগ্র ("smgr"), while "poth" -> "pt"
-         still finds পথের পাঁচালী ("ptr pncl") */
-      var sk = skeleton(lat);
-      if (sk.length >= 2 && field.sk) {
-        var at = field.sk.indexOf(sk);
-        while (at !== -1) {
-          if (at === 0 || field.sk.charAt(at - 1) === ' ') return true;
-          at = field.sk.indexOf(sk, at + 1);
-        }
-      }
+    /* typed in Bengali letters: only Bengali text can match, nothing else */
+    if (HAS_BN.test(tok)) return false;
+    var raw = toLatin(tok);
+    var lat = latinLoose(raw);
+    if (!lat) return false;
+    /* Latin typing: the whole transliterated query, as a contiguous run or as
+       the start of a word */
+    if (field.lat.indexOf(lat) !== -1) return true;
+    var wl = field.lat.split(/[^a-z0-9]+/);
+    var i;
+    for (i = 0; i < wl.length; i++) if (wl[i] && wl[i].indexOf(lat) === 0) return true;
+    /* and for Bengali text only, the same consonants in the same order */
+    if (!field.bn) return false;
+    var qc = cons(lat), qc2 = cons(raw);
+    if (qc.length >= 2) {
+      for (i = 0; i < wl.length; i++) if (wl[i] && cons(wl[i]) === qc) return true;
+    }
+    if (qc2.length >= 2 && field.raw && field.raw !== field.lat) {
+      var wr = field.raw.split(/[^a-z0-9]+/);
+      for (i = 0; i < wr.length; i++) if (wr[i] && cons(wr[i]) === qc2) return true;
     }
     return false;
   }
@@ -3770,16 +3785,11 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
   /* exact-ish author match, for the "all books by this author" banner */
   function findAuthorMatches(q) {
     if (!q || norm(q).length < 2) return [];
-    var qn = norm(q);
-    var qsk = skeleton(latinLoose(toLatin(qn)));
     var counts = {};
     state.books.forEach(function (b) {
       var a = b.author;
-      if (!a) return;
-      var an = norm(a);
-      var hit = an.indexOf(qn) !== -1 ||
-        (qsk.length >= 3 && skeleton(latinLoose(toLatin(an))).indexOf(qsk) !== -1);
-      if (hit) counts[a] = (counts[a] || 0) + 1;
+      if (!a || !b._f || !b._f.author) return;
+      if (matchesQuery(b, q, 'author')) counts[a] = (counts[a] || 0) + 1;
     });
     return Object.keys(counts).map(function (a) { return { author: a, count: counts[a] }; })
       .sort(function (x, y) { return y.count - x.count; })
@@ -5200,7 +5210,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
         banner = '<div class="author-banner">' +
           '<div class="lbl">Author found</div>' +
           '<p class="who">' + esc(a.author) + '</p>' +
-          '<p class="n">You own <b>' + bn(a.count) + '</b> books by this author</p>' +
+          '<p class="n">You own <b>' + bn(a.count) + '</b> ' + (a.count === 1 ? 'book' : 'books') + ' by this author</p>' +
           '<button type="button" class="chip" id="authorOnly" data-author="' + esc(a.author) +
           '" style="margin-top:9px" aria-pressed="true">Show only these books</button>' +
           '</div>';
