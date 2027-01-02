@@ -7140,7 +7140,18 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     var pill = e.target.closest ? e.target.closest('#bkPills [data-bread]') : null;
     if (pill) {
       var u = booksUI(); if (!u) return;
-      u.read = pill.getAttribute('data-bread') || 'all';
+      var want = pill.getAttribute('data-bread') || 'all';
+      /* chips that have their own section page open that page; All and Unread filter here */
+      var pageFor = { read: 'finished', reading: 'reading', wish: 'wish' }[want];
+      if (pageFor) {
+        [].forEach.call(document.querySelectorAll('#bkPills [data-bread]'), function (b) {
+          b.classList.toggle('on', (b.getAttribute('data-bread') || 'all') === want);
+        });
+        var host = document.querySelector('[data-sub="' + pageFor + '"]');
+        if (host) { host.click(); return; }
+        return;
+      }
+      u.read = want;
       u.bLetter = ''; u.bLimit = 60;
       redrawBooks();
       return;
