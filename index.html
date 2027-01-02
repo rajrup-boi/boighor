@@ -2093,8 +2093,23 @@ body[data-sec] main { padding: 0; max-width: 100%; }
 .hb-now[data-empty="1"] .bar { display: none; }
 
 /* section pages (Unread, Reading, To Buy, Authors, Publishers) */
-#secScreen .sec-rows { display: grid; gap: 10px; margin-top: 16px; }
-#secScreen .author-row { width: 100%; border-radius: 16px; background: #fff; box-shadow: 0 6px 18px rgba(120, 80, 40, .08); }
+#secScreen .sec-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 16px; }
+#secScreen .author-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; max-width: 100%;
+  padding: 12px 14px; border: 0; border-radius: 16px; background: #fff;
+  box-shadow: 0 6px 18px rgba(120, 80, 40, .08); text-align: left;
+  color: #2A1065; font: inherit; cursor: pointer;
+}
+#secScreen .author-row .av {
+  width: 32px; height: 32px; flex: 0 0 auto; border-radius: 50%;
+  background: #F4E9FD; color: #6D28D9; display: grid; place-items: center;
+  font-size: 13px; font-weight: 700;
+}
+#secScreen .author-row .nm {
+  flex: 1 1 auto; min-width: 0; font-size: 13.5px; font-weight: 600; color: #2A1065;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#secScreen .author-row .ct { flex: 0 0 auto; font-size: 11px; color: #8A7A72; white-space: nowrap; }
 #secScreen .fin-empty { margin-top: 16px; }
 #secScreen .bk-row { margin-bottom: 18px; }
 #secScreen .bk-grid { margin-top: 16px; }
@@ -4238,11 +4253,11 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
 
   /* ---------- the section pages: same shell as Finished ---------- */
   var SEC_META = {
-    unread: { badge: 'UNREAD BOOKS', head: 'Books still <i>waiting</i> for you.', sub: 'Everything you have not started yet.', ph: 'Search unread books' },
-    reading: { badge: 'READING NOW', head: 'Books you are <i>in the middle of</i>.', sub: 'Pick up where you left off.', ph: 'Search your reading books' },
-    wish: { badge: 'TO BUY', head: 'Books you want <i>next</i>.', sub: 'Your wishlist, all in one place.', ph: 'Search your wishlist' },
-    authors: { badge: 'AUTHORS', head: 'Everyone on your <i>shelf</i>.', sub: 'Every author you own, with how many books.', ph: 'Search authors' },
-    publishers: { badge: 'PUBLISHERS', head: 'Where your books <i>come from</i>.', sub: 'Every publisher in your library, with book counts.', ph: 'Search publishers' }
+    unread: { badge: 'UNREAD BOOKS', head: 'Books still <i>waiting</i> for you', sub: 'Everything you have not started yet.', ph: 'Search unread books' },
+    reading: { badge: 'READING NOW', head: 'Books you are <i>in the middle of</i>', sub: 'Pick up where you left off.', ph: 'Search your reading books' },
+    wish: { badge: 'TO BUY', head: 'Books you want <i>next</i>', sub: 'Your wishlist, all in one place.', ph: 'Search your wishlist' },
+    authors: { badge: 'AUTHORS', head: 'Everyone on your <i>shelf</i>', sub: 'Every author you own, with how many books.', ph: 'Search authors' },
+    publishers: { badge: 'PUBLISHERS', head: 'Where your books <i>come from</i>', sub: 'Every publisher in your library, with book counts.', ph: 'Search publishers' }
   };
   var SEC_NAV = [['home', 'Home'], ['library', 'Library'], ['reading', 'Reading'], ['finished', 'Finished'], ['wish', 'To Buy']];
 
