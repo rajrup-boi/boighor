@@ -2320,10 +2320,9 @@ body[data-view="books"] .tabbar button[data-view="add"] .ti svg { width: 18px; h
   position: relative; width: 100%; aspect-ratio: .68; border-radius: 3px 6px 6px 3px;
   overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center;
   padding: 10px 8px; text-align: center;
-  transform: rotate(var(--tilt, 0deg)); transform-origin: 50% 100%;
-  filter: drop-shadow(3px 7px 5px rgba(70, 35, 15, .30)) drop-shadow(1px 1px 0 rgba(255,255,255,.25));
+  filter: drop-shadow(2px 6px 5px rgba(70, 35, 15, .28)) drop-shadow(1px 1px 0 rgba(255,255,255,.25));
 }
-.bk-top:active .cover { transform: rotate(var(--tilt, 0deg)) translateY(1px); }
+.bk-top:active .cover { transform: translateY(1px); }
 .bk-top .cover.has img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .book .bcover { flex: 0 0 42px; width: 42px; height: 58px; object-fit: cover; border-radius: 4px; margin: 10px 0 10px 10px; background: #EDE3D6; }
 .bk-top .cover::before {
@@ -4393,21 +4392,12 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     return !!a && !BK_NO_AUTHOR.test(a);
   }
 
-  /* each book leans back against the wall a little, and no two in a row at the same angle */
-  var BK_TILTS = [-1.7, -0.7, 1.1, -2.2, 0.5, -1.2, -0.4, 1.5, -1.9, 0.2, -2.5, -0.9];
-  function bkTilt(b) {
-    var s = String(b.id || '') + '|' + (b.title || ''), n = 0;
-    for (var i = 0; i < s.length; i++) n = (n * 31 + s.charCodeAt(i)) % 100003;
-    return BK_TILTS[n % BK_TILTS.length];
-  }
-
   function shelfTop(b) {
     var cov = window.BH_COVERS && window.BH_COVERS[b.id];
-    var tilt = '--tilt:' + bkTilt(b) + 'deg';
     return '<div class="bk-top" data-id="' + esc(b.id) + '">' +
       (cov
-        ? '<div class="cover has" style="' + tilt + '"><img src="' + esc(cov) + '" alt="" loading="lazy"></div>'
-        : '<div class="cover" style="' + tilt + ';background:' + coverGradient(b) + '">' +
+        ? '<div class="cover has"><img src="' + esc(cov) + '" alt="" loading="lazy"></div>'
+        : '<div class="cover" style="background:' + coverGradient(b) + '">' +
           '<span class="t">' + esc(b.title) + '</span>' +
           (bkAuthorOk(b) ? '<span class="a">' + esc(b.author) + '</span>' : '') +
           '</div>') +
