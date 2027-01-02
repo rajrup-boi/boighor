@@ -2096,6 +2096,128 @@ body[data-sec] main { padding: 0; max-width: 100%; }
 #secScreen .fin-h1 .sec-script { padding: 0 2px; white-space: nowrap; }
 #secScreen #secBody { margin-top: 22px; }
 #secScreen .hb-search { margin-bottom: 0; }
+/* ---------- To Buy: his spec, 2 Jan 2027 ---------- */
+#secScreen.tb { background: #FFF8EC; }
+.tb-top { padding: 14px 20px 0; }
+.tb-top .hb-row { gap: 10px; }
+.tb-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 12px 0 0; }
+.tb-nav button {
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  border: 1px solid #E9D9C6; background: #fff; color: #7C4A21; border-radius: 999px;
+  padding: 8px 4px; font: inherit; font-size: 10.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(120, 80, 40, .06);
+}
+.tb-nav button svg { width: 11px; height: 11px; flex: 0 0 auto; }
+.tb-nav button.on { background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%); color: #fff; border-color: transparent; font-weight: 700; }
+.tb-wrap { padding: 14px 20px 26px; }
+.tb-split { display: grid; grid-template-columns: 55% 45%; gap: 12px; align-items: start; }
+.tb-badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+  background: #FEF3C7; color: #B45309; font-size: 9.5px; font-weight: 700; letter-spacing: .4px;
+}
+.tb-badge svg { width: 11px; height: 11px; }
+.tb-h1 {
+  font-family: 'Playfair Display', 'Noto Serif Bengali', Georgia, serif;
+  font-size: 25px; line-height: 1.14; font-weight: 600; color: #2A1065; margin: 10px 0 0; letter-spacing: -.3px;
+}
+.tb-h1 .hb-script { padding: 0 2px; }
+.tb-sub { margin: 8px 0 0; font-size: 11.5px; line-height: 1.45; color: #7C4A21; }
+.tb-artwrap { position: relative; }
+.tb-art {
+  width: 100%; aspect-ratio: .78; border-radius: 24px; border: 1px solid #E8C87A;
+  background-image: url('art-shop.webp'); background-size: cover; background-position: 50% 34%;
+  box-shadow: 0 12px 26px rgba(124, 74, 33, .20);
+}
+.tb-artbadge {
+  position: absolute; left: -10px; bottom: -10px; width: 38px; height: 38px; border-radius: 50%;
+  background: #F59E0B; display: grid; place-items: center; box-shadow: 0 8px 16px rgba(180, 83, 9, .30);
+}
+.tb-artbadge svg { width: 18px; height: 18px; stroke: #fff; }
+.tb-search { position: relative; margin: 16px 0 0; display: flex; align-items: center; gap: 8px; height: 56px;
+  background: #fff; border-radius: 28px; padding: 6px 6px 6px 18px; box-shadow: 0 10px 24px rgba(120, 80, 40, .10); }
+.tb-search .mag { display: flex; color: #6D28D9; }
+.tb-search .mag svg { width: 18px; height: 18px; }
+.tb-search input { flex: 1 1 auto; min-width: 0; border: 0; background: none; outline: none; font: inherit; font-size: 14px; color: #2A1065; }
+.tb-search input::placeholder { color: #A89A8E; }
+.tb-search button {
+  flex: 0 0 auto; height: 44px; padding: 0 18px; border: 0; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(180deg, #7C3AED, #6D28D9); color: #fff; font: inherit; font-size: 13px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.tb-search button svg { width: 14px; height: 14px; }
+.tb-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 12px 0 0; padding-bottom: 2px; }
+.tb-chips::-webkit-scrollbar { display: none; }
+.tb-chip {
+  flex: 0 0 auto; height: 40px; display: inline-flex; align-items: center; gap: 5px; padding: 0 12px;
+  border-radius: 20px; border: 1px solid #EFE3D4; background: #fff; color: #7C4A21;
+  font: inherit; font-size: 10.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.tb-chip.on { background: linear-gradient(180deg, #7C3AED, #6D28D9); color: #fff; border-color: transparent; }
+.tb-receipt {
+  position: relative; margin: 14px 0 0; padding: 14px 16px; background: #FFFCF5;
+  border: 1.5px dashed #C08A4E; border-radius: 20px;
+}
+.tb-receipt::before, .tb-receipt::after {
+  content: ''; position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%;
+  background: #FFF8EC; border: 1.5px dashed #C08A4E; transform: translateY(-50%);
+}
+.tb-receipt::before { left: -9px; clip-path: inset(0 0 0 50%); }
+.tb-receipt::after { right: -9px; clip-path: inset(0 50% 0 0); }
+.tb-rrow { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.tb-rrow + .tb-rrow { border-top: 1px dashed #EBD9BE; }
+.tb-rrow .ic { width: 28px; height: 28px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; }
+.tb-rrow .ic svg { width: 15px; height: 15px; }
+.tb-rrow .lb { flex: 1 1 auto; font-size: 12px; color: #7C4A21; }
+.tb-rrow .vl { font-size: 13.5px; font-weight: 700; color: #2A1065; }
+.tb-baghead { display: flex; align-items: center; margin: 18px 0 0; }
+.tb-baghead h2 {
+  font-family: 'Playfair Display', Georgia, serif; font-size: 20px; font-weight: 700; color: #2A1065;
+  margin: 0; padding-bottom: 4px; border-bottom: 3px solid #D79D15; border-radius: 2px;
+}
+.tb-sort { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; font: inherit; font-size: 11.5px; font-weight: 600; color: #7C4A21; cursor: pointer; }
+.tb-sort svg { width: 13px; height: 13px; }
+.tb-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 14px 0 0; }
+.tb-card { position: relative; display: flex; gap: 12px; padding: 12px; background: #fff; border-radius: 24px; box-shadow: 0 8px 22px rgba(120, 80, 40, .10); }
+.tb-card .cov { flex: 0 0 auto; width: 64px; aspect-ratio: 2/3; border-radius: 12px; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; padding: 5px; box-shadow: 0 4px 10px rgba(60,30,20,.18); }
+.tb-card .cov img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tb-card .cov span { font-family: 'Playfair Display', Georgia, serif; font-size: 8px; line-height: 1.2; color: #fff; text-align: center; }
+.tb-card .main { min-width: 0; flex: 1 1 auto; }
+.tb-card h3 { font-family: 'Playfair Display', Georgia, serif; font-size: 15px; font-weight: 700; color: #2A1065; margin: 0; line-height: 1.22; padding-right: 34px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tb-card .au { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #8A7A72; margin: 4px 0 0; }
+.tb-card .au svg { width: 11px; height: 11px; }
+.tb-card .pill { display: inline-flex; align-items: center; margin-top: 6px; padding: 3px 9px; border-radius: 999px; font-size: 9.5px; font-weight: 700; color: #fff; }
+.tb-card .pill.hi { background: #EF4444; }
+.tb-card .pill.mid { background: #F59E0B; }
+.tb-card .pill.lo { background: #22C55E; }
+.tb-card .store { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #8A7A72; margin: 6px 0 0; }
+.tb-card .store svg { width: 11px; height: 11px; }
+.tb-card .price { font-size: 18px; font-weight: 700; color: #6D28D9; margin: 6px 0 0; }
+.tb-card .buy {
+  margin-top: 9px; width: 100%; height: 38px; border-radius: 999px; border: 1.5px solid #6D28D9;
+  background: #fff; color: #6D28D9; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.tb-card .buy svg { width: 14px; height: 14px; }
+.tb-card .heart {
+  position: absolute; right: 12px; top: 12px; width: 30px; height: 30px; border-radius: 50%;
+  border: 0; background: #FCE7F3; display: grid; place-items: center; cursor: pointer;
+}
+.tb-card .heart svg { width: 15px; height: 15px; stroke: #DB2777; }
+.tb-add {
+  width: 100%; margin: 12px 0 0; padding: 20px 16px; border-radius: 24px; border: 1.5px dashed #C08A4E;
+  background: #FFFCF5; display: grid; justify-items: center; gap: 6px; cursor: pointer; font: inherit;
+}
+.tb-add .plus { width: 38px; height: 38px; border-radius: 50%; background: #F4E9FD; display: grid; place-items: center; }
+.tb-add .plus svg { width: 18px; height: 18px; stroke: #6D28D9; }
+.tb-add b { font-size: 14px; color: #6D28D9; }
+.tb-add span { font-size: 11.5px; color: #8A7A72; }
+.tb-empty { text-align: center; padding: 24px 12px; }
+.tb-empty .bag { width: 58px; height: 58px; margin: 0 auto 10px; border-radius: 50%; background: #FEF3C7; display: grid; place-items: center; }
+.tb-empty .bag svg { width: 26px; height: 26px; stroke: #B45309; }
+.tb-empty h3 { font-family: 'Playfair Display', Georgia, serif; font-size: 20px; color: #2A1065; margin: 0 0 6px; }
+.tb-empty p { font-size: 12.5px; color: #8A7A72; margin: 0; }
+
 /* section pages (Unread, Reading, To Buy, Authors, Publishers) */
 #secScreen .sec-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 16px; }
 #secScreen .author-row {
@@ -3034,6 +3156,24 @@ setTimeout(function () {
 
         <div class="field">
           <label for="fNotes">Notes <span class="opt">(optional)</span></label>
+          <div class="two" id="wishExtraRow" style="display:none">
+            <div class="field">
+              <label for="fPrice">Price <span class="opt">(optional)</span></label>
+              <input id="fPrice" name="price" type="text" inputmode="numeric" placeholder="e.g. 499">
+            </div>
+            <div class="field">
+              <label for="fStore">Store <span class="opt">(optional)</span></label>
+              <input id="fStore" name="store" type="text" placeholder="e.g. College Street">
+            </div>
+          </div>
+          <div class="field" id="wishPriorityBlock" style="display:none">
+            <label>Priority</label>
+            <div class="chiprow" id="wishPrioChips" role="group" aria-label="Priority">
+              <button class="chip" data-prio="high" aria-pressed="false" type="button">High Priority</button>
+              <button class="chip" data-prio="medium" aria-pressed="false" type="button">Medium Priority</button>
+              <button class="chip" data-prio="low" aria-pressed="false" type="button">Low Priority</button>
+            </div>
+          </div>
           <textarea id="fNotes" name="notes" placeholder="Price, where you bought it, from whom…" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
         </div>
 
@@ -3328,7 +3468,8 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     return {
       id: '', title: '', author: '', publisher: '', year: '', lang: 'বাংলা',
       fic: 'fiction', genre: '', shelf: '', status: 'unread', notes: '',
-      lentTo: '', lentOn: '', added: '', updated: ''
+      lentTo: '', lentOn: '', added: '', updated: '',
+      price: '', store: '', boughtOn: ''
     };
   }
 
@@ -3361,7 +3502,12 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
       author: clampStr(raw.author, 200).trim(),
       publisher: clampStr(raw.publisher, 200).trim(),
       note: clampStr(raw.note, 500).trim(),
-      added: raw.added || nowISO()
+      added: raw.added || nowISO(),
+      price: (raw.price === 0 || raw.price) ? String(raw.price).replace(/[^0-9.]/g, '') : '',
+      store: clampStr(raw.store, 120).trim(),
+      priority: (raw.priority === 'high' || raw.priority === 'medium' || raw.priority === 'low') ? raw.priority : '',
+      fic: (raw.fic === 'fiction' || raw.fic === 'nonfiction') ? raw.fic : '',
+      boughtOn: raw.boughtOn || ''
     };
     if (!w.title) return null;
     return w;
@@ -3423,7 +3569,10 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
             return o;
           }),
           wishes: state.wishes.map(function (w) {
-            return { id: w.id, title: w.title, author: w.author, publisher: w.publisher, note: w.note, added: w.added };
+            return {
+              id: w.id, title: w.title, author: w.author, publisher: w.publisher, note: w.note, added: w.added,
+              price: w.price || '', store: w.store || '', priority: w.priority || '', fic: w.fic || '', boughtOn: w.boughtOn || ''
+            };
           })
         };
         localStorage.setItem(LS_KEY, JSON.stringify(payload));
@@ -3848,7 +3997,8 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     view: 'home',
     sub: 'unread',
     subArg: '',
-    q: '', field: 'all', read: 'all', letter: '', fic: '', lang: '', lentOnly: false, artSrc: 'status', authorAuto: false, authorManual: false, pubAuto: false, pubManual: false, ficTouched: false, langTouched: false,
+    q: '', field: 'all', read: 'all', letter: '', fic: '', lang: '', lentOnly: false,
+    wishQ: '', wishChip: 'all', wishSort: 'priority', formPrio: '', artSrc: 'status', authorAuto: false, authorManual: false, pubAuto: false, pubManual: false, ficTouched: false, langTouched: false,
     bLetter: '', bSort: 'title', limit: 60, bLimit: 60, select: false, lastList: null,
     editingId: null, mode: 'book', formFic: 'fiction', formStatus: 'unread',
     confirmedDup: false, pendingBook: null, importData: null
@@ -4326,6 +4476,154 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     return shelfRows(list.slice(0, 60));
   }
 
+  /* ---------------- To Buy: his spec ---------------- */
+  var TB_NAV = [
+    ['home', 'Home', '<path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10.5V20h11v-9.5"/>'],
+    ['library', 'Library', '<path d="M12 7.5C10 5.8 6.8 5.4 4 6v12c2.8-.6 6-.2 8 1.5 2-1.7 5.2-2.1 8-1.5V6c-2.8-.6-6-.2-8 1.5z"/><path d="M12 7.5v12"/>'],
+    ['reading', 'Reading', '<path d="M12 7.5C10 5.8 6.8 5.4 4 6v12c2.8-.6 6-.2 8 1.5 2-1.7 5.2-2.1 8-1.5V6c-2.8-.6-6-.2-8 1.5z"/><path d="M12 7.5v12"/>'],
+    ['finished', 'Finished', '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.8"/>'],
+    ['wish', 'To Buy', '<path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>']
+  ];
+  var TB_PRIO = { high: ['High Priority', 'hi'], medium: ['Medium Priority', 'mid'], low: ['Low Priority', 'lo'] };
+  var TB_ICON_BAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>';
+
+  function tbPrice(w) { var n = Number(String(w.price || '').replace(/[^0-9.]/g, '')); return isFinite(n) && n > 0 ? n : 0; }
+  function tbRupees(n) { return 'Rs ' + Number(n || 0).toLocaleString('en-IN'); }
+  function tbBoughtThisMonth() {
+    var now = new Date(), m = now.getMonth(), y = now.getFullYear(), n = 0;
+    S.books.forEach(function (b) {
+      if (!b.boughtOn) return;
+      var d = new Date(b.boughtOn);
+      if (isFinite(d) && d.getMonth() === m && d.getFullYear() === y) n++;
+    });
+    return n;
+  }
+
+  function tbSortWishes(list, mode) {
+    var out = list.slice();
+    if (mode === 'priceAsc') out.sort(function (a, b) { return tbPrice(a) - tbPrice(b); });
+    else if (mode === 'priceDesc') out.sort(function (a, b) { return tbPrice(b) - tbPrice(a); });
+    else if (mode === 'recent') out.sort(function (a, b) { return String(b.added || '').localeCompare(String(a.added || '')); });
+    else {
+      var rank = { high: 0, medium: 1, low: 2 };
+      out.sort(function (a, b) { return (rank[a.priority] === undefined ? 3 : rank[a.priority]) - (rank[b.priority] === undefined ? 3 : rank[b.priority]); });
+    }
+    return out;
+  }
+
+  function tbCard(w) {
+    var cov = window.BH_COVERS && window.BH_COVERS[w.id];
+    var pr = TB_PRIO[w.priority];
+    var cover = cov
+      ? '<div class="cov"><img src="' + esc(cov) + '" alt="" loading="lazy"></div>'
+      : '<div class="cov" style="background:linear-gradient(150deg,#7C3AED,#A32A6B)"><span>' + esc(w.title) + '</span></div>';
+    return '<article class="tb-card" data-wish="' + esc(w.id) + '">' +
+      cover +
+      '<div class="main">' +
+        '<button type="button" class="heart" data-wrem="' + esc(w.id) + '" aria-label="Remove from wishlist"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-9.4A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7.5 3C19.5 15.4 12 20 12 20z"/></svg></button>' +
+        '<h3>' + esc(w.title) + '</h3>' +
+        (w.author ? '<p class="au"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 7.5C10 5.8 6.8 5.4 4 6v12c2.8-.6 6-.2 8 1.5 2-1.7 5.2-2.1 8-1.5V6c-2.8-.6-6-.2-8 1.5z"/><path d="M12 7.5v12"/></svg>' + esc(w.author) + '</p>' : '') +
+        (pr ? '<span class="pill ' + pr[1] + '">' + pr[0] + '</span>' : '') +
+        (w.store ? '<p class="store"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>' + esc(w.store) + '</p>' : '') +
+        (tbPrice(w) ? '<p class="price">' + tbRupees(tbPrice(w)) + '</p>' : '') +
+        '<button type="button" class="buy" data-wbought="' + esc(w.id) + '">' + TB_ICON_BAG + 'Mark as Bought</button>' +
+      '</div></article>';
+  }
+
+  function renderToBuy() {
+    var box = $('#secScreen');
+    if (!box) return;
+    box.classList.add('tb');
+    var q = (ui.wishQ || '').trim().toLowerCase();
+    var chip = ui.wishChip || 'all';
+    var sort = ui.wishSort || 'priority';
+
+    var list = S.wishes.slice().reverse().filter(function (w) {
+      if (q) {
+        var hay = (String(w.title || '') + ' ' + String(w.author || '')).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      if (chip === 'high') return w.priority === 'high';
+      if (chip === 'fiction') return w.fic === 'fiction';
+      if (chip === 'nonfiction') return w.fic === 'nonfiction';
+      return true;
+    });
+    list = tbSortWishes(list, sort);
+
+    var total = S.wishes.reduce(function (n, w) { return n + tbPrice(w); }, 0);
+    var nav = TB_NAV.map(function (n) {
+      var attr = n[0] === 'home' ? 'data-view="home"' : (n[0] === 'library' ? 'data-view="browse"' : 'data-sub="' + n[0] + '"');
+      return '<button type="button" class="' + (n[0] === 'wish' ? 'on' : '') + '" ' + attr + '>' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + n[2] + '</svg>' + n[1] + '</button>';
+    }).join('');
+
+    var chips = [['all', 'All'], ['high', 'High Priority'], ['fiction', 'Fiction'], ['nonfiction', 'Non-Fiction']].map(function (c) {
+      return '<button type="button" class="tb-chip ' + (chip === c[0] ? 'on' : '') + '" data-wchip="' + c[0] + '">' + c[1] + '</button>';
+    }).join('');
+
+    var body = list.length ? list.map(tbCard).join('') :
+      '<div class="tb-empty"><div class="bag">' + TB_ICON_BAG + '</div>' +
+      '<h3>' + (q || chip !== 'all' ? 'No books found in your bag.' : 'Nothing in your bag yet') + '</h3>' +
+      '<p>' + (q || chip !== 'all' ? '' : 'Books you want to buy will show up here.') + '</p></div>';
+
+    box.innerHTML =
+      '<div class="tb-top">' +
+        '<div class="hb-row">' +
+          '<svg class="hb-logo" viewBox="0 0 48 48" aria-hidden="true"><path d="M13.4 13.2 13.4 6.6 18.9 10.3 24 4.8 29.1 10.3 34.6 6.6 34.6 13.2Z" fill="#D79D15" stroke="#D79D15" stroke-width="1.6" stroke-linejoin="round"/><path d="M24 17.6c-3.9-3.3-10.6-4.2-15.4-2.9v20.6c4.8-1.3 11.5-.4 15.4 2.9z" fill="#5B2A86" stroke="#3B0A63" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 17.6c3.9-3.3 10.6-4.2 15.4-2.9v20.6c-4.8-1.3-11.5-.4-15.4 2.9z" fill="#8A5CB8" stroke="#3B0A63" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 17.6v20.6" stroke="#D79D15" stroke-width="1.7" stroke-linecap="round"/></svg>' +
+          '<div class="hb-brand"><b>Rajrup\'s</b><i>Bookshelf</i></div>' +
+          '<button type="button" class="hb-add" data-view="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add a Book</button>' +
+          '<div class="hb-av" role="img" aria-label="Rajrup"></div>' +
+        '</div>' +
+        '<nav class="tb-nav">' + nav + '</nav>' +
+      '</div>' +
+      '<div class="tb-wrap">' +
+        '<div class="tb-split">' +
+          '<div>' +
+            '<span class="tb-badge">' + TB_ICON_BAG + 'TO BUY LIST</span>' +
+            '<h1 class="tb-h1">Next books to bring <span class="hb-script">home<svg class="hb-swash" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 13C52 3 150 2 197 11"/></svg></span>.</h1>' +
+            '<p class="tb-sub">Books you want, saved for your next bookshop visit.</p>' +
+          '</div>' +
+          '<div class="tb-artwrap"><div class="tb-art" role="img" aria-label="At the bookshop"></div><span class="tb-artbadge">' + TB_ICON_BAG + '</span></div>' +
+        '</div>' +
+        '<div class="tb-search">' +
+          '<span class="mag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.6 16.6 21 21"/></svg></span>' +
+          '<input id="tbQ" type="search" autocomplete="off" spellcheck="false" placeholder="Search books to buy" aria-label="Search books to buy" value="' + esc(ui.wishQ || '') + '">' +
+          '<button type="button" id="tbSearchBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.6 16.6 21 21"/></svg>Search</button>' +
+        '</div>' +
+        '<div class="tb-chips">' + chips + '</div>' +
+        '<div class="tb-receipt">' +
+          '<div class="tb-rrow"><span class="ic" style="background:#F4E9FD"><svg viewBox="0 0 24 24" fill="none" stroke="#6D28D9" stroke-width="1.9" stroke-linecap="round"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg></span><span class="lb">Wishlist total</span><span class="vl">' + tbRupees(total) + '</span></div>' +
+          '<div class="tb-rrow"><span class="ic" style="background:#FEF3C7"><svg viewBox="0 0 24 24" fill="none" stroke="#B45309" stroke-width="1.9" stroke-linejoin="round"><path d="M12 7.5C10 5.8 6.8 5.4 4 6v12c2.8-.6 6-.2 8 1.5 2-1.7 5.2-2.1 8-1.5V6c-2.8-.6-6-.2-8 1.5z"/><path d="M12 7.5v12"/></svg></span><span class="lb">Books waiting</span><span class="vl">' + bn(S.wishes.length) + '</span></div>' +
+          '<div class="tb-rrow"><span class="ic" style="background:#DCFCE7"><svg viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4.5 4.5L19 7"/></svg></span><span class="lb">Bought this month</span><span class="vl">' + bn(tbBoughtThisMonth()) + '</span></div>' +
+        '</div>' +
+        '<div class="tb-baghead"><h2>Your Bag</h2>' +
+          '<button type="button" class="tb-sort" id="tbSort">Sort<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M4 12h7M4 17h5"/><path d="M17 6v12M17 18l3-3M17 18l-3-3"/></svg></button>' +
+        '</div>' +
+        '<div class="tb-list">' + body + '</div>' +
+        '<button type="button" class="tb-add" data-view="add" data-mode="wish">' +
+          '<span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>' +
+          '<b>Add another book you want</b><span>Tap to add to your wishlist</span>' +
+        '</button>' +
+      '</div>';
+
+    var qi = $('#tbQ');
+    if (qi) {
+      qi.addEventListener('input', function () { ui.wishQ = qi.value; renderToBuy(); var el = $('#tbQ'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } });
+    }
+    var sb = $('#tbSearchBtn');
+    if (sb) sb.addEventListener('click', function () { var el = $('#tbQ'); ui.wishQ = el ? el.value : ''; renderToBuy(); });
+    var so = $('#tbSort');
+    if (so) so.addEventListener('click', function () {
+      sheet('Sort your bag', '', [
+        { label: 'Priority', run: function () { ui.wishSort = 'priority'; renderToBuy(); } },
+        { label: 'Price low to high', run: function () { ui.wishSort = 'priceAsc'; renderToBuy(); } },
+        { label: 'Price high to low', run: function () { ui.wishSort = 'priceDesc'; renderToBuy(); } },
+        { label: 'Recently added', run: function () { ui.wishSort = 'recent'; renderToBuy(); } },
+        { label: 'Cancel', kind: 'ghost', run: function () {} }
+      ]);
+    });
+  }
+
   function renderSection(kind, q) {
     var box = $('#secScreen');
     if (!box) return;
@@ -4359,6 +4657,17 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     if (head) head.style.display = isSec ? 'none' : '';
     if (fin) fin.hidden = (kind !== 'finished');
     if (subView) subView.classList.toggle('fin-on', kind === 'finished');
+    if (kind === 'wish') {
+      var secW = $('#secScreen');
+      if (secW) { secW.hidden = false; secW.classList.add('tb'); }
+      document.body.setAttribute('data-sec', 'wish');
+      if (subView) subView.classList.add('sec-on');
+      out.innerHTML = '';
+      renderStep(renderToBuy);
+      return;
+    }
+    var secEl = $('#secScreen');
+    if (secEl) secEl.classList.remove('tb');
     if (isSec) {
       out.innerHTML = '';
       document.body.setAttribute('data-sec', kind);
@@ -5079,6 +5388,12 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
   }
 
   /* ---------------- form ---------------- */
+  function syncPrioChips() {
+    [].forEach.call(document.querySelectorAll('#wishPrioChips .chip'), function (c) {
+      c.setAttribute('aria-pressed', String(c.getAttribute('data-prio') === (ui.formPrio || '')));
+    });
+  }
+
   function setMode(mode) {
     ui.mode = mode;
     $$('#modeChips .chip').forEach(function (c) {
@@ -5089,6 +5404,11 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
       var el = $(sel);
       if (el) el.style.display = wish ? 'none' : '';
     });
+    ['#wishExtraRow', '#wishPriorityBlock'].forEach(function (sel) {
+      var el = $(sel);
+      if (el) el.style.display = wish ? '' : 'none';
+    });
+    if (wish) { ui.formPrio = ui.formPrio || ''; syncPrioChips(); }
     $('#formTitle').textContent = wish ? 'Add to the wishlist'
       : (ui.editingId ? 'Edit book' : 'Add a book');
     $('#fNotes').placeholder = wish ? 'Why you want it, where you saw it, price…' : 'Price, where you bought it, from whom…';
@@ -5309,7 +5629,11 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     var v = formValues();
     if (ui.mode === 'wish') {
       if (!v.title) { $('#fTitle').classList.add('bad'); $('#fTitle').focus(); toast('Enter the book title'); return; }
-      var w = BH.cleanWish({ title: v.title, author: v.author, publisher: v.publisher, note: v.notes });
+      var w = BH.cleanWish({
+        title: v.title, author: v.author, publisher: v.publisher, note: v.notes,
+        price: ($('#fPrice') || {}).value || '', store: ($('#fStore') || {}).value || '',
+        priority: ui.formPrio || ''
+      });
       S.wishes.push(w);
       BH.save();
       renderAll();
@@ -6817,6 +7141,25 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
       q.focus();
     });
 
+    /* To Buy page controls + wishlist priority chips */
+    document.addEventListener('click', function (e) {
+      var pc = e.target.closest ? e.target.closest('#wishPrioChips [data-prio]') : null;
+      if (pc) {
+        var pv = pc.getAttribute('data-prio');
+        ui.formPrio = (ui.formPrio === pv) ? '' : pv;
+        syncPrioChips();
+        return;
+      }
+      var wc = e.target.closest ? e.target.closest('[data-wchip]') : null;
+      if (wc) { ui.wishChip = wc.getAttribute('data-wchip') || 'all'; renderToBuy(); return; }
+      var wr = e.target.closest ? e.target.closest('[data-wrem]') : null;
+      if (wr) { removeWish(wr.getAttribute('data-wrem')); renderToBuy(); return; }
+      var wb = e.target.closest ? e.target.closest('[data-wbought]') : null;
+      if (wb) { boughtWish(wb.getAttribute('data-wbought')); renderToBuy(); return; }
+      var addCard = e.target.closest ? e.target.closest('.tb-add') : null;
+      if (addCard) { setTimeout(function () { setMode('wish'); }, 0); return; }
+    });
+
     document.addEventListener('click', function (e) {
       var sub = e.target.closest('[data-sub]');
       if (!sub) return;
@@ -7101,8 +7444,11 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     if (!w) return;
     /* no invented "Unknown": a blank author is filled from the title list, and
        if the list does not know it the card offers one tap to set it */
-    var b = BH.cleanBook({ title: w.title, author: w.author || '', publisher: w.publisher, notes: w.note, fic: 'fiction' });
+    var b = BH.cleanBook({ title: w.title, author: w.author || '', publisher: w.publisher, notes: w.note, fic: w.fic || 'fiction' });
     b.added = BH.nowISO();
+    b.boughtOn = BH.nowISO();
+    if (w.price) b.price = w.price;
+    if (w.store) b.store = w.store;
     S.books.push(b);
     S.wishes = S.wishes.filter(function (x) { return x.id !== id; });
     fillMissingDetails();
