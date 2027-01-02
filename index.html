@@ -1734,14 +1734,15 @@ body[data-view="home"] main { padding: 0; max-width: 100%; }
   background: radial-gradient(circle at 55% 45%, #FFDFA2 0%, #FFD07A 55%, rgba(255, 208, 122, 0) 70%);
 }
 .hb-arch {
-  position: relative; width: 84%; margin: 0 auto; aspect-ratio: .87;
-  padding: 7px; background: #FFFDF9;
-  border-radius: 50% 50% 18px 18px / 40% 40% 3% 3%;
+  position: relative; width: 84%; margin: 0 auto; height: 340px;
+  padding: 6px; background: #FFFDF9;
+  border-radius: 180px 180px 24px 24px;
+  border: 1.5px solid #E8C87A;
   box-shadow: 0 20px 44px rgba(120, 80, 40, .20), 0 2px 0 rgba(255, 255, 255, .8) inset;
 }
 .hb-arch-img {
   width: 100%; height: 100%;
-  border-radius: 50% 50% 13px 13px / 40% 40% 2% 2%;
+  border-radius: 176px 176px 20px 20px;
   background-image: url('art-home.webp');
   background-size: cover; background-position: 50% 96%;
   background-repeat: no-repeat;
@@ -1833,10 +1834,10 @@ body[data-view="home"] main { padding: 0; max-width: 100%; }
 .hb-stat .l { font-size: 10.5px; font-weight: 600; color: #7A6A62; white-space: nowrap; margin-top: 1px; }
 
 /* ---------- six tiles ---------- */
-.hb-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 13px; }
+.hb-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
 .hb-tile {
   display: flex; align-items: center; gap: 9px; min-width: 0;
-  border: 0; border-radius: 14px; padding: 11px 11px 11px 10px;
+  border: 0; border-radius: 18px; padding: 0 12px 0 10px; min-height: 72px;
   font: inherit; text-align: left; cursor: pointer;
   box-shadow: 0 6px 14px rgba(120, 80, 40, .07);
 }
@@ -1856,17 +1857,17 @@ body[data-view="home"] main { padding: 0; max-width: 100%; }
 .hb-tile .ch { flex: 0 0 auto; color: #4A1D7C; opacity: .55; display: flex; }
 .hb-tile .ch svg { width: 16px; height: 16px; }
 
-.hb-t1 { background: #FCE9B4; }
+.hb-t1 { background: #FEF3C7; }
 .hb-t1 .ic svg { stroke: #5B2A86; }
-.hb-t2 { background: #D6F1E6; }
+.hb-t2 { background: #CCFBF1; }
 .hb-t2 .ic svg { stroke: #178F63; fill: #178F63; }
-.hb-t3 { background: #FBD9E6; }
+.hb-t3 { background: #FCE7F3; }
 .hb-t3 .ic svg { stroke: #C2408A; }
-.hb-t4 { background: #FDCFA4; }
+.hb-t4 { background: #FFEDD5; }
 .hb-t4 .ic svg { stroke: #D98A16; }
-.hb-t5 { background: #D5F0D6; }
+.hb-t5 { background: #DCFCE7; }
 .hb-t5 .ic svg { stroke: #1F8F4D; }
-.hb-t6 { background: #FDB4AB; }
+.hb-t6 { background: #FEE2E2; }
 .hb-t6 .ic svg { stroke: #C0392B; }
 
 /* searching: the headline gives way, the search field and the results stay */
@@ -2048,6 +2049,37 @@ body[data-sub="finished"] main { padding: 0; max-width: 100%; }
   box-shadow: 0 10px 22px rgba(74, 29, 124, .24);
 }
 .fin-empty .cta svg { width: 15px; height: 15px; }
+
+/* Home: Currently Reading card floating on the hero, his spec */
+.hb-now {
+  position: absolute; left: 4%; top: 5%; z-index: 4;
+  display: flex; align-items: flex-start; gap: 9px; text-align: left;
+  max-width: 62%; padding: 10px 12px 11px 10px;
+  background: #fff; border: 0; border-radius: 16px; cursor: pointer;
+  box-shadow: 0 10px 24px rgba(80, 40, 20, .16);
+  font: inherit;
+}
+.hb-now .ic {
+  width: 30px; height: 30px; flex: 0 0 auto; border-radius: 9px;
+  background: #F4E9FD; display: grid; place-items: center;
+}
+.hb-now .ic svg { width: 16px; height: 16px; }
+.hb-now .tx { min-width: 0; display: block; }
+.hb-now .tx b {
+  display: block; font-size: 10.5px; font-weight: 700; color: #2A1065;
+  letter-spacing: .2px; margin: 2px 0 0;
+}
+.hb-now .tx i {
+  display: block; font-style: normal; font-size: 11.5px; color: #6B5A78;
+  margin-top: 3px; line-height: 1.3;
+  overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.hb-now .bar {
+  display: block; height: 4px; border-radius: 99px; background: #F1E6F9; margin-top: 7px; overflow: hidden;
+}
+.hb-now .bar span { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #7C3AED, #6D28D9); }
+.hb-now[data-empty="1"] .bar { display: none; }
 
 /* Finished screen: his spec, 2 Jan 2027 */
 .fin-stage .hb-spark { display: none; }
@@ -2569,7 +2601,7 @@ setTimeout(function () {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 7.5C10 5.8 6.8 5.4 4 6v12c2.8-.6 6-.2 8 1.5 2-1.7 5.2-2.1 8-1.5V6c-2.8-.6-6-.2-8 1.5z"/><path d="M12 7.5v12"/></svg>
           My personal library
         </span>
-        <h1 class="hb-h1">Every book I own,<br>one beautiful<br><span class="hb-script">shelf<svg class="hb-swash" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 13C52 3 150 2 197 11"/></svg><svg class="hb-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1c.7 6 4.3 9.6 11 11-6.7 1.4-10.3 5-11 11-.7-6-4.3-9.6-11-11C7.7 10.6 11.3 7 12 1z"/></svg><svg class="hb-star b" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1c.7 6 4.3 9.6 11 11-6.7 1.4-10.3 5-11 11-.7-6-4.3-9.6-11-11C7.7 10.6 11.3 7 12 1z"/></svg></span></h1>
+        <h1 class="hb-h1">Every book I own,<br>one beautiful<br><span class="hb-script">shelf<svg class="hb-swash" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 13C52 3 150 2 197 11"/></svg></span></h1>
         <p class="hb-sub">My library, my reading journey,<br>all in one place.</p>
       </div>
 
@@ -2597,13 +2629,15 @@ setTimeout(function () {
         </div>
 
         <div class="hb-stage">
+          <button type="button" class="hb-now" id="hbNow">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#6D28D9" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 7.5C10 5.8 6.8 5.4 4 6v12c2.8-.6 6-.2 8 1.5 2-1.7 5.2-2.1 8-1.5V6c-2.8-.6-6-.2-8 1.5z"/><path d="M12 7.5v12"/></svg></span>
+            <span class="tx"><b>Currently Reading</b><i id="hbNowTitle">Nothing marked as reading right now.</i><span class="bar"><span id="hbNowBar"></span></span></span>
+          </button>
           <div class="hb-blob a" aria-hidden="true"></div>
           <div class="hb-blob b" aria-hidden="true"></div>
           <svg class="hb-leaf a" viewBox="0 0 40 60" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 58V22"/><path d="M20 40c-7 0-12-4-13-11 7-1 12 3 13 11z"/><path d="M20 30c7 0 12-4 13-11-7-1-12 3-13 11z"/><path d="M20 22c-4-3-5-8-3-13 4 3 5 8 3 13z"/></svg>
           <svg class="hb-leaf b" viewBox="0 0 40 60" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 58V24"/><path d="M20 44c-7 0-12-4-13-11 7-1 12 3 13 11z"/><path d="M20 34c7 0 12-4 13-11-7-1-12 3-13 11z"/></svg>
           <svg class="hb-leaf c" viewBox="0 0 40 60" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 58V26"/><path d="M20 42c-7 0-12-4-13-11 7-1 12 3 13 11z"/><path d="M20 32c7 0 12-4 13-11-7-1-12 3-13 11z"/></svg>
-          <svg class="hb-spark a" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1c.7 6 4.3 9.6 11 11-6.7 1.4-10.3 5-11 11-.7-6-4.3-9.6-11-11C7.7 10.6 11.3 7 12 1z"/></svg>
-          <svg class="hb-spark b" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1c.7 6 4.3 9.6 11 11-6.7 1.4-10.3 5-11 11-.7-6-4.3-9.6-11-11C7.7 10.6 11.3 7 12 1z"/></svg>
           <svg class="hb-spark c" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1c.7 6 4.3 9.6 11 11-6.7 1.4-10.3 5-11 11-.7-6-4.3-9.6-11-11C7.7 10.6 11.3 7 12 1z"/></svg>
 
           <div class="hb-arch">
@@ -4281,10 +4315,10 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     var q = BOOK_QUOTES[k];
     var t = $('#hbQuoteTxt'), b = $('#hbQuoteBy'), d = $('#hbDots');
     if (t) t.textContent = q.q;
-    if (b) b.textContent = q.w ? q.a + ' · ' + q.w : q.a;
+    if (b) b.textContent = q.a;
     if (d) {
       var html = '';
-      for (var j = 0; j < n; j++) html += '<i class="' + (j === k ? 'on' : '') + '"></i>';
+      for (var j = 0; j < 3; j++) html += '<i class="' + (j === (k % 3) ? 'on' : '') + '"></i>';
       d.innerHTML = html;
     }
     qNext = k;
@@ -4347,6 +4381,20 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     setTxt('hbReading', bn(c.reading));
     setTxt('hbFinished', bn(c.read));
     setTxt('hbWish', bn(wishes));
+    var nowCard = document.getElementById('hbNow');
+    if (nowCard) {
+      var reading = S.books.filter(function (b) { return b.status === 'reading'; })[0];
+      var tEl = document.getElementById('hbNowTitle');
+      if (reading) {
+        nowCard.dataset.empty = '0';
+        if (tEl) tEl.textContent = reading.title;
+        nowCard.dataset.id = reading.id;
+      } else {
+        nowCard.dataset.empty = '1';
+        if (tEl) tEl.textContent = 'Nothing marked as reading right now.';
+        delete nowCard.dataset.id;
+      }
+    }
     setTxt('hbTileBooksCt', countLabel(c.total, 'book', 'books'));
     setTxt('hbTileUnreadCt', countLabel(c.unread, 'book', 'books'));
     setTxt('hbTileReadingCt', countLabel(c.reading, 'book', 'books'));
