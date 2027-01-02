@@ -2157,11 +2157,12 @@ body[data-view="browse"] .tabbar button[data-view="add"] .ti svg { stroke: #fff;
 }
 #libPage .lb-h1 .hb-script { color: #F5B942; padding: 0 2px; }
 .hb-nav.topnav {
-  display: flex; gap: 4px; max-width: 100%; overflow-x: auto; overflow-y: hidden;
-  -webkit-overflow-scrolling: touch; scrollbar-width: none; position: relative;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px 4px;
+  max-width: 100%; overflow: visible; position: relative;
 }
+.hb-nav.topnav button { text-align: center; padding: 8px 2px 9px; font-size: 13px; }
 .hb-nav.topnav::-webkit-scrollbar { display: none; }
-.hb-nav.topnav button { flex: 0 0 auto; white-space: nowrap; }
+.hb-nav.topnav button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topnav-slot { display: block; max-width: 100%; background: #FFF7EE; }
 .sec-split { display: grid; grid-template-columns: 55% 45%; gap: 12px; align-items: start; }
 .sec-split-text { min-width: 0; }
@@ -3520,6 +3521,29 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     return out.toLowerCase();
   }
 
+  var BN_SIGN = { '\u09be': 'a', '\u09bf': 'i', '\u09c0': 'i', '\u09c1': 'u', '\u09c2': 'u', '\u09c3': 'ri', '\u09c7': 'e', '\u09c8': 'oi', '\u09cb': 'o', '\u09cc': 'ou' };
+  var BN_CONS = /[\u0995-\u09b9\u09dc\u09dd\u09df\u09ce]/;
+
+  /* Bengali -> Latin with the inherent vowel written out, so নদী becomes
+     "nadi" and আনন্দ becomes "ananda": the shape a person actually types */
+  function toLatinExp(s) {
+    if (!s) return '';
+    var out = '';
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i];
+      if (BN_SIGN[ch] !== undefined) { out += BN_SIGN[ch]; continue; }
+      if (ch === '\u09cd') continue;
+      var m = BN_MAP[ch];
+      if (m === undefined) { out += ch; continue; }
+      out += m;
+      if (BN_CONS.test(ch)) {
+        var nx = s[i + 1];
+        if (nx === undefined || (BN_SIGN[nx] === undefined && nx !== '\u09cd')) out += 'a';
+      }
+    }
+    return out.toLowerCase();
+  }
+
   /* collapse spelling variants so romanised queries hit Bengali titles */
   function latinLoose(s) {
     return s
@@ -3546,7 +3570,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     var n = norm(s);
     var raw = toLatin(n);
     var lat = latinLoose(raw);
-    return { n: n, lat: lat, raw: raw, bn: HAS_BN.test(n) };
+    return { n: n, lat: lat, raw: raw, bn: HAS_BN.test(n), exp: HAS_BN.test(n) ? toLatinExp(n) : '' };
   }
 
   /* ---------------- Bengali letter index ---------------- */
@@ -3709,22 +3733,22 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     var raw = toLatin(tok);
     var lat = latinLoose(raw);
     if (!lat) return false;
-    /* Latin typing: the whole transliterated query, as a contiguous run or as
-       the start of a word */
-    if (field.lat.indexOf(lat) !== -1) return true;
+    /* a pattern shorter than the query means the letters did not survive
+       transliteration: it is not a pattern at all, and it matches nothing
+       beyond the literal text checked above */
+    if (lat.length < 2) return false;
     var wl = field.lat.split(/[^a-z0-9]+/);
     var i;
+    if (!field.bn) {
+      /* Latin text: the letters as typed, anywhere or at a word start */
+      if (field.lat.indexOf(lat) !== -1) return true;
+      for (i = 0; i < wl.length; i++) if (wl[i] && wl[i].indexOf(lat) === 0) return true;
+      return false;
+    }
+    /* Bengali text: the whole word or the start of a word, vowels kept */
     for (i = 0; i < wl.length; i++) if (wl[i] && wl[i].indexOf(lat) === 0) return true;
-    /* and for Bengali text only, the same consonants in the same order */
-    if (!field.bn) return false;
-    var qc = cons(lat), qc2 = cons(raw);
-    if (qc.length >= 2) {
-      for (i = 0; i < wl.length; i++) if (wl[i] && cons(wl[i]) === qc) return true;
-    }
-    if (qc2.length >= 2 && field.raw && field.raw !== field.lat) {
-      var wr = field.raw.split(/[^a-z0-9]+/);
-      for (i = 0; i < wr.length; i++) if (wr[i] && cons(wr[i]) === qc2) return true;
-    }
+    var we = (field.exp || '').split(/[^a-z0-9]+/);
+    for (i = 0; i < we.length; i++) if (we[i] && we[i].indexOf(lat) === 0) return true;
     return false;
   }
 
@@ -4568,12 +4592,14 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
       '<span class="hb-script sec-script">$1<svg class="hb-swash" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 13C52 3 150 2 197 11"/></svg></span>');
     var headBlock = '<h1 class="fin-h1">' + head + '</h1>' +
       '<p class="fin-sub">' + m.sub + '</p>';
-    if (kind === 'authors' || kind === 'publishers') {
+    var SEC_ART = { authors: 'art-author.webp', publishers: 'art-publisher.webp', unread: 'art-unread.webp', reading: 'art-reading.webp' };
+    var SEC_ART_ALT = { authors: 'At the writing desk', publishers: 'At the printing press', unread: 'Under a pile of books', reading: 'Reading by the window at dusk' };
+    if (SEC_ART[kind]) {
       headBlock = '<div class="sec-split">' +
           '<div class="sec-split-text">' + headBlock + '</div>' +
           '<div class="sec-artwrap"><div class="sec-art" role="img" aria-label="' +
-            (kind === 'authors' ? 'At the writing desk' : 'At the printing press') +
-            '" style="background-image:url(\'' + (kind === 'authors' ? 'art-author.webp' : 'art-publisher.webp') + '\')"></div></div>' +
+            SEC_ART_ALT[kind] +
+            '" style="background-image:url(\'' + SEC_ART[kind] + '\')"></div></div>' +
         '</div>';
     }
     var nav = SEC_NAV.map(function (n) {
