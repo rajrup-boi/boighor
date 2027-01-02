@@ -1,7 +1,7 @@
 /* Rajrup's Bookshelf — service worker
    Network-first for the page so a new build is picked up as soon as he opens it online,
    with the cached copy only as the offline fallback. */
-var CACHE = 'bookshelf-v1';
+var CACHE = 'bookshelf-v2';
 var SHELL = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', function (e) {
