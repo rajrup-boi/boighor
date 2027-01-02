@@ -2092,6 +2092,10 @@ body[data-sec] main { padding: 0; max-width: 100%; }
 .hb-now .bar span { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #7C3AED, #6D28D9); }
 .hb-now[data-empty="1"] .bar { display: none; }
 
+#secScreen .fin-h1 { text-align: left; word-spacing: normal; }
+#secScreen .fin-h1 .sec-script { padding: 0 2px; white-space: nowrap; }
+#secScreen #secBody { margin-top: 22px; }
+#secScreen .hb-search { margin-bottom: 0; }
 /* section pages (Unread, Reading, To Buy, Authors, Publishers) */
 #secScreen .sec-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 16px; }
 #secScreen .author-row {
@@ -4264,7 +4268,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
   function secHeadHTML(kind) {
     var m = SEC_META[kind];
     var head = m.head.replace(/<i>(.*?)<\/i>/,
-      '<span class="hb-script">$1<svg class="hb-swash" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 13C52 3 150 2 197 11"/></svg></span>');
+      '<span class="hb-script sec-script">$1<svg class="hb-swash" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 13C52 3 150 2 197 11"/></svg></span>');
     var nav = SEC_NAV.map(function (n) {
       var on = (n[0] === kind) || (kind === 'authors' && n[0] === 'authors') || (kind === 'publishers' && n[0] === 'publishers');
       if (n[0] === 'home') on = false;
