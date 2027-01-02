@@ -1636,12 +1636,12 @@ main { padding-top: 8px; }
       <form id="bookForm" autocomplete="off">
         <div class="field">
           <label for="fTitle">Book title <span style="color:#d32f2f">*</span></label>
-          <input id="fTitle" name="title" type="text" placeholder="e.g. Pather Panchali" enterkeyhint="next" autocomplete="off">
+          <input id="fTitle" name="title" type="text" placeholder="e.g. Pather Panchali" enterkeyhint="next" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off">
           <div class="sugg" id="titleSugg" hidden></div>
         </div>
         <div class="field">
           <label for="fAuthor">Author <span style="color:#d32f2f">*</span></label>
-          <input id="fAuthor" name="author" type="text" placeholder="e.g. Bibhutibhushan Bandyopadhyay" list="dlAuthor" enterkeyhint="next" autocomplete="off">
+          <input id="fAuthor" name="author" type="text" placeholder="e.g. Bibhutibhushan Bandyopadhyay" list="dlAuthor" enterkeyhint="next" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off">
           <div class="sugg" id="authorSugg" hidden></div>
           <p class="auto-note" id="authorAuto"></p>
           <datalist id="dlAuthor"></datalist>
@@ -1655,7 +1655,7 @@ main { padding-top: 8px; }
 
         <div class="field">
           <label for="fPublisher">Publisher <span class="opt">(optional)</span></label>
-          <input id="fPublisher" name="publisher" type="text" placeholder="e.g. Ananda Publishers" list="dlPublisher" enterkeyhint="next" autocomplete="off">
+          <input id="fPublisher" name="publisher" type="text" placeholder="e.g. Ananda Publishers" list="dlPublisher" enterkeyhint="next" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off">
           <div class="sugg" id="pubSugg" hidden></div>
           <p class="auto-note" id="pubAuto"></p>
           <datalist id="dlPublisher"></datalist>
@@ -1689,12 +1689,12 @@ main { padding-top: 8px; }
         <div class="two" id="genreShelfRow">
           <div class="field">
             <label for="fGenre">Genre <span class="opt">(optional)</span></label>
-            <input id="fGenre" name="genre" type="text" placeholder="Novel, poetry, essays…" list="dlGenre" enterkeyhint="next">
+            <input id="fGenre" name="genre" type="text" placeholder="Novel, poetry, essays…" list="dlGenre" enterkeyhint="next" spellcheck="false" autocorrect="off" autocapitalize="off">
             <datalist id="dlGenre"></datalist>
           </div>
           <div class="field">
             <label for="fShelf">Where it's kept <span class="opt">(optional)</span></label>
-            <input id="fShelf" name="shelf" type="text" placeholder="Shelf 2, almirah 1…" list="dlShelf" enterkeyhint="next">
+            <input id="fShelf" name="shelf" type="text" placeholder="Shelf 2, almirah 1…" list="dlShelf" enterkeyhint="next" spellcheck="false" autocorrect="off" autocapitalize="off">
             <datalist id="dlShelf"></datalist>
           </div>
         </div>
@@ -1711,7 +1711,7 @@ main { padding-top: 8px; }
         <div class="two" id="lentRow">
           <div class="field">
             <label for="fLentTo">Lent to <span class="opt">(optional)</span></label>
-            <input id="fLentTo" name="lentTo" type="text" placeholder="e.g. Rahul" list="dlLent" enterkeyhint="next">
+            <input id="fLentTo" name="lentTo" type="text" placeholder="e.g. Rahul" list="dlLent" enterkeyhint="next" spellcheck="false" autocorrect="off" autocapitalize="off">
             <datalist id="dlLent"></datalist>
           </div>
           <div class="field">
@@ -1722,7 +1722,7 @@ main { padding-top: 8px; }
 
         <div class="field">
           <label for="fNotes">Notes <span class="opt">(optional)</span></label>
-          <textarea id="fNotes" name="notes" placeholder="Price, where you bought it, from whom…"></textarea>
+          <textarea id="fNotes" name="notes" placeholder="Price, where you bought it, from whom…" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
         </div>
 
         <div class="form-actions" id="saveRow">
@@ -1748,7 +1748,7 @@ main { padding-top: 8px; }
       <div class="bulk-wrap" id="bulkWrap">
         <div class="field" style="margin-top:12px">
           <label for="bulkText">Paste the lines here</label>
-          <textarea id="bulkText" style="min-height:140px;font-family:ui-monospace,monospace;font-size:13px"
+          <textarea id="bulkText" spellcheck="false" autocorrect="off" autocapitalize="off" style="min-height:140px;font-family:ui-monospace,monospace;font-size:13px"
                     placeholder="Pather Panchali | Bibhutibhushan Bandyopadhyay | Ananda
 Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
         </div>
@@ -3661,24 +3661,28 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       if (noCols && lines.length) { lines[lines.length - 1] += ' ' + l; continue; }
       lines.push(l);
     }
-    var out = [];
+    var out = [], skipped = [];
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i].trim();
       if (!line) continue;
       var cells = splitCells(line);
       /* a header row from the spreadsheet is not a book */
-      if (cells.length > 1 && HEADER_WORDS.test(cleanOcr(cells[0])) && HEADER_WORDS.test(cleanOcr(cells[1] || ''))) continue;
+      if (cells.length > 1 && HEADER_WORDS.test(cleanOcr(cells[0])) && HEADER_WORDS.test(cleanOcr(cells[1] || ''))) {
+        skipped.push({ raw: line, why: 'header' });
+        continue;
+      }
       var hadNum = cells.length > 1 && ROWNO_ONLY.test(cells[0]);
       if (hadNum) cells = cells.slice(1);
       var title = cleanTitleCell(cells[0], hadNum);
-      if (!title) continue;
+      if (!title) { skipped.push({ raw: line, why: 'empty' }); continue; }
       out.push({
         title: title,
         author: (cells[1] || '').trim(),
-        publisher: (cells[2] || '').trim()
+        publisher: (cells[2] || '').trim(),
+        rawLine: line
       });
     }
-    return out;
+    return { rows: out, skipped: skipped };
   }
 
   /* text that came through a scan or a copy is dirty: stray symbols, a digit
@@ -3761,22 +3765,32 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
 
   /* what the paste would do, worked out without touching the library */
   function bulkPlan() {
-    var rows = parseBulk($('#bulkText').value);
-    var seen = {}, fresh = [], dups = [];
+    var parsed = parseBulk($('#bulkText').value);
+    var rows = parsed.rows;
+    var seen = {}, fresh = [], dups = [], unread = [], merged = [];
     rows.forEach(function (r) {
-      var key = sugNorm(cleanOcr(r.title));
-      if (!key) return;
+      var raw = r.rawLine || r.title || '';
       var res = resolveRow(r);
-      /* a title split across two lines leaves its tail as a row of its own:
-         one word that already ends the row above is not another book */
+      var key = sugNorm(cleanOcr(res.title));
+      if (!key) { unread.push({ raw: raw, title: r.title || '' }); return; }
+      /* a title split across two lines leaves its tail as a row of its own.
+         Only a row with no author and no publisher can be that tail, and only
+         when the word really is the end of the title above it: "মোসাদ" after
+         "মোসাদ (দ্বিতীয় পর্ব)" is a different book, not a tail. */
       var prev = fresh.length ? fresh[fresh.length - 1] : null;
-      if (prev && !/\s/.test(res.title) && sugNorm(prev.title).indexOf(sugNorm(res.title)) !== -1) return;
+      var tailKey = sugNorm(res.title);
+      var prevKey = prev ? sugNorm(prev.title) : '';
+      if (prev && !/\s/.test(res.title) && !prev.author && !prev.publisher &&
+          tailKey.length >= 2 && prevKey.slice(-tailKey.length) === tailKey) {
+        merged.push({ raw: raw, into: prev.title });
+        return;
+      }
       var d = BH.findDuplicates(res.title, res.author, null);
       if (d.owned.length || seen[key]) { dups.push(res); return; }
       seen[key] = 1;
       fresh.push(res);
     });
-    return { rows: rows, fresh: fresh, dups: dups };
+    return { rows: rows, fresh: fresh, dups: dups, unread: unread, merged: merged, skipped: parsed.skipped || [] };
   }
 
   function bulkPreview() {
@@ -3791,6 +3805,8 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     box.innerHTML = '<b>' + bn(plan.rows.length) + '</b> ' + (plan.rows.length === 1 ? 'row' : 'rows') + ' read \u00b7 ' +
       '<b>' + bn(plan.fresh.length) + '</b> to add' +
       (plan.dups.length ? ' \u00b7 <span class="warnline">' + bn(plan.dups.length) + ' already in your library, skipped</span>' : '') +
+      (plan.unread.length ? ' \u00b7 <span class="warnline">' + bn(plan.unread.length) + ' could not be read</span>' : '') +
+      (plan.merged.length ? ' \u00b7 ' + bn(plan.merged.length) + ' line joined the row above' : '') +
       '<p class="io-note" style="margin:8px 0 4px">' +
       bn(cleaned) + ' cleaned up from the book list' +
       (check ? ' \u00b7 <span class="warnline">' + bn(check) + ' need a look</span>' : '') + '</p>' +
@@ -3802,7 +3818,14 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       }).join('') + '</ul>' +
       (plan.fresh.length > 12 ? '<p class="io-note">\u2026and ' + bn(plan.fresh.length - 12) + ' more, added the same way</p>' : '') +
       (plan.dups.length ? '<p class="io-note">Already here, so skipped: ' + plan.dups.slice(0, 4).map(function (r) { return esc(r.title); }).join(', ') +
-        (plan.dups.length > 4 ? ' \u2026' : '') + '</p>' : '');
+        (plan.dups.length > 4 ? ' \u2026' : '') + '</p>' : '') +
+      (plan.unread.length ? '<p class="io-note warnline">Could not be read \u2014 fix these lines and paste again:</p>' +
+        '<ul class="imp-list">' + plan.unread.map(function (u) {
+          return '<li class="chk">' + esc(String(u.raw || u.title || '').slice(0, 120)) + '</li>';
+        }).join('') + '</ul>' : '') +
+      (plan.merged.length ? '<p class="io-note">Joined to the row above: ' + plan.merged.map(function (m) {
+          return esc(String(m.raw || '').slice(0, 60));
+        }).join(', ') + '</p>' : '');
     return plan;
   }
 
