@@ -3852,8 +3852,14 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       return out;
     }
     /* no title match: a clean author name is still worth having */
-    var a = authorFromDirty(author) || authorFromDirty(title);
-    if (a) { out.author = a; out.note = 'author matched'; }
+    var a = authorFromDirty(author);
+    if (a) {
+      out.author = authorWithCredits(author, a);
+      out.note = 'author matched';
+    } else if (!author) {
+      var titleAuthor = authorFromDirty(title);
+      if (titleAuthor) { out.author = titleAuthor; out.note = 'author matched'; }
+    }
     /* a row he pasted cleanly is exactly what he wanted, even when the list
        has never heard of it; only a damaged row needs his eye */
     out.check = looksDirty(r.title) || looksDirty(r.author);
