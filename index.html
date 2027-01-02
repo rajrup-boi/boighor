@@ -3618,6 +3618,13 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       cells = line.split('\t');
     } else if (line.indexOf('|') !== -1) {
       cells = line.split('|');
+    } else if (line.indexOf('\u2014') !== -1) {
+      /* a list pasted from a reading note puts an em dash between the title
+         and the author. It is a column separator, and it beats a comma inside
+         the author cell ("ট্যালবট মান্ডি, অনুবাদ: দীপ্তজিৎ মিশ্র"). Only the
+         first one splits, and only U+2014: a hyphen inside a title stays. */
+      var dashAt = line.indexOf('\u2014');
+      cells = [line.slice(0, dashAt), line.slice(dashAt + 1)];
     } else if ((line.match(/,/g) || []).length >= 1) {
       cells = [];
       var cur = '', q = false;
@@ -3639,13 +3646,29 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
   }
 
   var ROWNO_ONLY = new RegExp('^[0-9' + BN_DIGITS + ']{1,4}[.)\\-:]?$');
-  var ROWNO_HEAD = new RegExp('^[0-9' + BN_DIGITS + ']{1,4}\s*[.)\\-:]\s+');
+  var ROWNO_HEAD = new RegExp('^[0-9' + BN_DIGITS + ']{1,4}\\s*[.):]\\s+');
+
+  /* the row number at the front of a line, or '' when there is none.
+     "২০০১: আ স্পেস ওডিসি" is a year and a title, not row 2001. */
+  function rowNoPrefix(line) {
+    var m = String(line).match(ROWNO_HEAD);
+    if (!m) return '';
+    var head = m[0], latin = '';
+    for (var i = 0; i < head.length; i++) {
+      var c = head.charCodeAt(i);
+      if (c >= 0x09e6 && c <= 0x09ef) latin += String(c - 0x09e6);
+      else if (c >= 48 && c <= 57) latin += head[i];
+    }
+    if (head.indexOf(':') !== -1 && /^(1[4-9][0-9]{2}|2[01][0-9]{2})$/.test(latin)) return '';
+    return head;
+  }
   var HEADER_WORDS = /(title|book name|author|editor|publisher|বইয়ের|নাম|লেখক|লিখক|সম্পাদক|প্রকাশক|প্রকাশ)/i;
 
   function cleanTitleCell(cell, hadNumberCell) {
     cell = String(cell || '').trim();
     if (ROWNO_ONLY.test(cell) && hadNumberCell) return '';
-    cell = cell.replace(ROWNO_HEAD, '').trim();
+    var head = rowNoPrefix(cell);
+    if (head) cell = cell.slice(head.length).trim();
     return cell;
   }
 
@@ -3657,7 +3680,8 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     for (var li = 0; li < raw.length; li++) {
       var l = raw[li].replace(/\u00a0/g, ' ').trim();
       if (!l) continue;
-      var noCols = l.indexOf('\t') === -1 && l.indexOf('|') === -1 && !/\s{2,}/.test(l) && l.indexOf(',') === -1;
+      var noCols = l.indexOf('\t') === -1 && l.indexOf('|') === -1 && l.indexOf('\u2014') === -1 &&
+        !/\s{2,}/.test(l) && l.indexOf(',') === -1 && !rowNoPrefix(l);
       if (noCols && lines.length) { lines[lines.length - 1] += ' ' + l; continue; }
       lines.push(l);
     }
@@ -3665,14 +3689,26 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i].trim();
       if (!line) continue;
+      /* the row number belongs to the line, not to its title cell */
+      var rowHead = rowNoPrefix(line);
+      if (rowHead) line = line.slice(rowHead.length).trim();
       var cells = splitCells(line);
       /* a header row from the spreadsheet is not a book */
       if (cells.length > 1 && HEADER_WORDS.test(cleanOcr(cells[0])) && HEADER_WORDS.test(cleanOcr(cells[1] || ''))) {
         skipped.push({ raw: line, why: 'header' });
         continue;
       }
-      var hadNum = cells.length > 1 && ROWNO_ONLY.test(cells[0]);
+      /* a bare number in front of a pipe or tab is a spreadsheet row number,
+         but before an em dash it is the title itself ("১৯৮৪ — জর্জ অরওয়েল") */
+      var dashRow = line.indexOf('\u2014') !== -1 && line.indexOf('\t') === -1 && line.indexOf('|') === -1;
+      var hadNum = !dashRow && cells.length > 1 && ROWNO_ONLY.test(cells[0]);
       if (hadNum) cells = cells.slice(1);
+      /* a trailing (…) on the last cell is the publisher:
+         "হরিপদ ভৌমিক (আখরকথা / গাঙচিল)" is author + publisher, kept as written */
+      if (cells.length === 2) {
+        var pm = cells[1].match(/^(.*\S)\s*\(([^()]*\S)\)\s*$/);
+        if (pm) cells = [cells[0], pm[1].trim(), pm[2].trim()];
+      }
       var title = cleanTitleCell(cells[0], hadNum);
       if (!title) { skipped.push({ raw: line, why: 'empty' }); continue; }
       out.push({
@@ -3695,8 +3731,11 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     s = s.replace(/[\u0180-\u024F]/g, ' ');
     try { s = s.replace(/[^\p{L}\p{M}\p{N}\s.,'\u2019\-\u2013:;()&\/]/gu, ' '); }
     catch (e) { s = s.replace(/[^0-9A-Za-z\u00C0-\u017F\u0980-\u09FF\s.,'\u2019\-\u2013:;()&\/]/g, ' '); }
-    s = s.replace(/([\u0980-\u09FF])[0-9\u09e6-\u09ef]+(?=[\u0980-\u09FF])/g, '$1');
-    s = s.replace(/([\u0980-\u09FF])[0-9\u09e6-\u09ef]+$/g, '$1');
+    /* a digit wedged inside a Bengali word is scan noise, but a Bengali
+       numeral belongs to the title ("২০০১: আ স্পেস ওডিসি"), so the letter on
+       each side has to be a letter and not a digit itself */
+    s = s.replace(/([\u0980-\u09E5\u09F0-\u09FF])[0-9\u09e6-\u09ef]+(?=[\u0980-\u09E5\u09F0-\u09FF])/g, '$1');
+    s = s.replace(/([\u0980-\u09E5\u09F0-\u09FF])[0-9]+$/g, '$1');
     return s.replace(/\s+/g, ' ').trim();
   }
 
