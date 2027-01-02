@@ -2063,6 +2063,288 @@ body[data-sub="finished"] .tag.pub { background: #F7F1E8; color: #6B5A55; }
 body[data-sub="finished"] .more-btn { background: #FFFFFF; border-color: #EFE0CE; color: #4A1D7C; }
 body[data-sub="finished"] .empty h3 { color: #2C0A55; }
 body[data-sub="finished"] .empty p { color: #8A7A72; }
+/* ===== All Books: his mockup, 2027-01-02 ===== */
+#view-books { padding: 0 0 26px; }
+.bk-hero {
+  position: relative; overflow: hidden;
+  padding: calc(18px + env(safe-area-inset-top)) 18px 46px;
+  background:
+    radial-gradient(120% 90% at 78% 30%, #6B2FA8 0%, #4A1D7C 42%, #2C0A55 100%);
+  border-radius: 0 0 26px 26px;
+}
+.bk-art {
+  position: absolute; right: -14%; top: -6%; width: 92%; height: 118%;
+  background-image: url('art-shelf.webp');
+  background-size: cover; background-position: 62% 42%;
+  opacity: .95;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.55) 34%, #000 62%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.55) 34%, #000 62%);
+}
+.bk-hero::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(2px 2px at 12% 24%, rgba(255,255,255,.85), transparent 60%),
+    radial-gradient(1.6px 1.6px at 26% 12%, rgba(255,235,190,.8), transparent 60%),
+    radial-gradient(1.8px 1.8px at 8% 62%, rgba(255,255,255,.6), transparent 60%),
+    radial-gradient(1.4px 1.4px at 34% 44%, rgba(255,235,190,.7), transparent 60%),
+    radial-gradient(1.6px 1.6px at 18% 84%, rgba(255,255,255,.55), transparent 60%),
+    radial-gradient(1.4px 1.4px at 44% 74%, rgba(255,235,190,.6), transparent 60%),
+    linear-gradient(180deg, rgba(20,6,40,.34) 0%, rgba(20,6,40,.06) 40%, rgba(20,6,40,.30) 100%);
+}
+.bk-hero-in { position: relative; z-index: 2; max-width: 720px; margin: 0 auto; }
+.bk-h1 {
+  font-family: 'Playfair Display', 'Noto Serif Bengali', Georgia, serif;
+  font-weight: 700; font-size: clamp(34px, 11vw, 52px); line-height: 1.02;
+  letter-spacing: -.6px; color: #fff; margin: 34px 0 0;
+  text-shadow: 0 6px 18px rgba(20,4,40,.45);
+}
+.bk-count {
+  display: flex; align-items: center; gap: 7px; margin: 10px 0 0;
+  font-size: 14.5px; font-weight: 600; color: #F3E8FF;
+  text-shadow: 0 2px 8px rgba(20,4,40,.5);
+}
+.bk-count svg { width: 18px; height: 18px; flex: 0 0 auto; color: #E7C87A; }
+.bk-search {
+  position: relative; z-index: 3;
+  display: flex; align-items: center; gap: 8px;
+  max-width: 688px; margin: -24px auto 0;
+  background: #fff; border-radius: 999px; padding: 6px 6px 6px 16px;
+  box-shadow: 0 14px 30px rgba(46, 12, 80, .28);
+}
+.bk-search .mag { display: flex; color: #4A1D7C; flex: 0 0 auto; }
+.bk-search .mag svg { width: 19px; height: 19px; }
+.bk-search input {
+  flex: 1 1 auto; min-width: 0; border: 0; background: none; outline: none;
+  font: inherit; font-size: 14px; color: #2C0A55; padding: 10px 0;
+  -webkit-appearance: none; appearance: none;
+}
+.bk-search input::placeholder { color: #A89A8E; }
+.bk-go {
+  flex: 0 0 auto; width: 42px; height: 42px; border: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer;
+  background: linear-gradient(180deg, #7C3AED 0%, #5B2A86 100%); color: #fff;
+  box-shadow: 0 8px 18px rgba(74, 29, 124, .34);
+}
+.bk-go svg { width: 18px; height: 18px; }
+
+.bk-pills {
+  display: flex; align-items: center; gap: 8px;
+  padding: 14px 16px 2px; max-width: 720px; margin: 0 auto;
+}
+.bk-pillrow {
+  display: flex; align-items: center; gap: 6px; overflow-x: auto;
+  scrollbar-width: none; flex: 1 1 auto; min-width: 0;
+  padding-bottom: 2px;
+}
+.bk-pillrow::-webkit-scrollbar { display: none; }
+@media (max-width: 430px) {
+  #view-books .bk-pill { font-size: 10.5px; padding: 6px 8px; gap: 3px; }
+  #view-books .bk-pill svg { display: none; }
+  #view-books .bk-pill { padding: 8px 11px; }
+  #view-books .bk-pillrow { gap: 4px; }
+  #view-books .bk-sort { width: 34px; height: 34px; }
+}
+/* the empty card, lit for this page */
+#view-books .empty {
+  background: #FFFCF7; border: 1px solid #F3E4D2; border-radius: 20px;
+  padding: 26px 18px; box-shadow: 0 10px 26px rgba(120, 80, 40, .08);
+}
+#view-books .empty h3 { color: #2C0A55; }
+#view-books .empty p { color: #8A7A72; }
+#view-books .empty .big { color: #C4A9E4; }
+#view-books .empty .cta {
+  border: 0; background: linear-gradient(180deg, #62309B 0%, #4A1D7C 100%); color: #fff;
+  box-shadow: 0 10px 22px rgba(74, 29, 124, .24);
+}
+.bk-pill {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid #F0E2D2; background: #fff; color: #4A1D7C;
+  border-radius: 999px; padding: 8px 13px; font: inherit;
+  font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(120, 80, 40, .06);
+}
+.bk-pill svg { width: 15px; height: 15px; flex: 0 0 auto; }
+.bk-pill.on { background: linear-gradient(180deg, #6C2EA8 0%, #4A1D7C 100%); color: #fff; border-color: transparent; box-shadow: 0 8px 16px rgba(74,29,124,.26); }
+.bk-pill.on svg { color: #fff; }
+.bk-pill.p-unread svg { color: #1F8F4D; }
+.bk-pill.p-reading svg { color: #C2408A; }
+.bk-pill.p-finished svg { color: #1F7A4D; }
+.bk-pill.p-wish svg { color: #D98A16; }
+.bk-sort {
+  flex: 0 0 auto; margin-left: auto; width: 40px; height: 40px;
+  border-radius: 50%; border: 1px solid #F0E2D2; background: #fff;
+  display: grid; place-items: center; cursor: pointer; color: #4A1D7C;
+  box-shadow: 0 3px 10px rgba(120, 80, 40, .06);
+}
+.bk-sort svg { width: 17px; height: 17px; }
+
+.bk-wrap { max-width: 720px; margin: 0 auto; padding: 0 16px; }
+
+.bk-now {
+  position: relative; margin: 16px 0 0; padding: 14px 14px 14px 16px;
+  border-radius: 20px; border: 1px solid #F3E4D2; background: #fff;
+  box-shadow: 0 10px 26px rgba(120, 80, 40, .10);
+  display: grid; grid-template-columns: 1fr 88px; gap: 12px; align-items: center;
+  overflow: hidden;
+}
+.bk-now[hidden] { display: none !important; }
+.bk-now .lbl {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #F4E9FD; color: #5B2A86; border-radius: 999px;
+  padding: 5px 11px; font-size: 10.5px; font-weight: 700; letter-spacing: .3px;
+}
+.bk-now .lbl svg { width: 13px; height: 13px; }
+.bk-now h3 {
+  font-family: 'Playfair Display', 'Noto Serif Bengali', Georgia, serif;
+  font-size: 19px; font-weight: 600; color: #2C0A55; margin: 9px 0 2px;
+  line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.bk-now .by { font-size: 12px; color: #8A7A72; margin: 0; }
+.bk-now .bar {
+  height: 7px; border-radius: 99px; background: #F1E6F9; margin-top: 10px; overflow: hidden;
+}
+.bk-now .bar i {
+  display: block; height: 100%; width: 46%; border-radius: 99px;
+  background: linear-gradient(90deg, #7C3AED, #C2408A);
+}
+.bk-now .meta { font-size: 11px; color: #8A7A72; margin-top: 6px; }
+.bk-now .art {
+  width: 88px; height: 88px; border-radius: 14px;
+  background-image: url('art-rug.webp'); background-size: cover; background-position: 50% 40%;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.5);
+}
+
+.bk-shelfhead { display: flex; align-items: center; gap: 10px; margin: 20px 0 4px; }
+.bk-shelfhead h2 {
+  font-family: 'Playfair Display', 'Noto Serif Bengali', Georgia, serif;
+  font-size: 21px; font-weight: 700; color: #2C0A55; margin: 0;
+  padding-bottom: 5px; border-bottom: 3px solid #D79D15; border-radius: 2px;
+}
+.bk-toggle {
+  margin-left: auto; display: inline-flex; gap: 4px; padding: 4px;
+  background: #fff; border: 1px solid #F0E2D2; border-radius: 999px;
+  box-shadow: 0 3px 10px rgba(120, 80, 40, .06);
+}
+.bk-toggle button {
+  border: 0; background: none; width: 34px; height: 30px; border-radius: 999px;
+  display: grid; place-items: center; cursor: pointer; color: #7A6A62;
+}
+.bk-toggle button.on { background: linear-gradient(180deg, #7C3AED, #5B2A86); color: #fff; }
+.bk-toggle svg { width: 16px; height: 16px; }
+
+#view-books .letters { margin-top: 8px; }
+
+/* the shelf grid */
+.bk-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 26px 14px; margin: 18px 0 0;
+}
+.bk-cell {
+  position: relative; text-align: center; cursor: pointer;
+  padding: 0 0 16px;
+}
+.bk-cell .cover {
+  position: relative; width: 100%; aspect-ratio: .68; border-radius: 4px 7px 7px 4px;
+  overflow: hidden; box-shadow: 0 10px 18px rgba(60, 30, 20, .26), 0 2px 0 rgba(255,255,255,.35) inset;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  padding: 10px 8px; text-align: center;
+}
+.bk-cell .cover::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px;
+  background: rgba(0,0,0,.16);
+}
+.bk-cell .cover .t {
+  font-family: 'Playfair Display', 'Noto Serif Bengali', Georgia, serif;
+  font-size: 11px; line-height: 1.25; font-weight: 600; color: #fff;
+  text-shadow: 0 1px 3px rgba(0,0,0,.35);
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
+  overflow: hidden; word-break: break-word;
+}
+.bk-cell .cover .a {
+  font-size: 8.5px; color: rgba(255,255,255,.82); margin-top: 5px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+}
+.bk-cell::after {
+  content: ''; position: absolute; left: -7px; right: -7px; bottom: 0; height: 9px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #E0B27A 0%, #C08A4E 55%, #9A6535 100%);
+  box-shadow: 0 7px 12px rgba(90, 50, 20, .30), 0 1px 0 rgba(255,255,255,.45) inset;
+}
+.bk-cell .nm {
+  font-size: 12.5px; font-weight: 600; color: #2C0A55; margin: 9px 2px 0;
+  line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; word-break: break-word;
+}
+.bk-cell .au { font-size: 10.5px; color: #8A7A72; margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-cell .chip {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 6px;
+  border-radius: 999px; padding: 3px 9px; font-size: 10px; font-weight: 700;
+}
+.bk-cell .chip.st-read { background: #E3F5EA; color: #1F7A4D; }
+.bk-cell .chip.st-reading { background: #FBE3EF; color: #C2408A; }
+.bk-cell .chip.st-unread { background: #E9E4F8; color: #5B2A86; }
+.bk-cell .chip svg { width: 11px; height: 11px; }
+#view-books .bk-cell.book {
+  display: block; background: none; border: 0; margin: 0; overflow: visible;
+  box-shadow: none; cursor: pointer;
+}
+#view-books .bk-cell.book:active .cover { transform: translateY(1px); }
+.bk-more { grid-column: 1 / -1; }
+.bk-more {
+  display: block; width: 100%; margin: 22px 0 0; padding: 13px;
+  border-radius: 999px; border: 1px solid #E7D5BF; background: #fff;
+  color: #4A1D7C; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  box-shadow: 0 6px 16px rgba(120, 80, 40, .08);
+}
+/* list mode keeps the compact rows he already knows, lit for this page */
+#view-books.bk-list-mode .book { background: #fff; border-color: #F2E4D2; box-shadow: 0 4px 14px rgba(120,80,40,.07); }
+#view-books.bk-list-mode .book h3 { color: #2C0A55; }
+#view-books.bk-list-mode .book .bauthor { color: #8A7A72; }
+#view-books.bk-list-mode .book .arrow { color: #5B2A86; }
+#view-books.bk-list-mode .tag { background: #F4E9FD; color: #5B2A86; }
+#view-books.bk-list-mode .tag.st-read { background: rgba(31,122,77,.12); color: #1F7A4D; }
+#view-books.bk-list-mode .tag.st-reading { background: rgba(169,116,26,.14); color: #A9741A; }
+#view-books.bk-list-mode .tag.st-unread { background: #F2ECE4; color: #7A6A62; }
+#view-books.bk-list-mode .tag.fic { background: #EAF3FB; color: #2C6E9B; }
+#view-books.bk-list-mode .empty h3 { color: #2C0A55; }
+#view-books.bk-list-mode .empty p { color: #8A7A72; }
+html:has(body[data-view="books"]) { background: #FFF7EE; }
+body[data-view="books"] { background: #FFF7EE; color-scheme: light; padding-bottom: 78px; }
+body[data-view="books"] .bg-fx,
+body[data-view="books"] .app-head { display: none !important; }
+body[data-view="books"] main { padding: 0; max-width: 100%; }
+body[data-view="books"] .tabbar {
+  background: rgba(255, 247, 238, .96); border-top: 1px solid #EFE0CE;
+  box-shadow: 0 -8px 24px rgba(120, 80, 40, .08);
+}
+body[data-view="books"] .tabbar button { color: #8A7A72; }
+body[data-view="books"] .tabbar button.on { color: #4A1D7C; }
+body[data-view="books"] .tabbar button[data-view="add"] { color: #8A7A72; font-size: 0; }
+body[data-view="books"] .letters .lchip {
+  background: #fff; border: 1px solid #F0E2D2; color: #4A1D7C;
+}
+body[data-view="books"] .letters .lchip.on { background: #4A1D7C; color: #fff; border-color: transparent; }
+body[data-view="books"] .letters .lchip .n { color: #8A7A72; }
+body[data-view="books"] .letters .lchip.on .n { color: rgba(255,255,255,.8); }
+body[data-view="books"] .res-head .count { color: #6B5A55; }
+body[data-view="books"] .res-head .count b { color: #2C0A55; }
+/* the reading bar never claims a percentage he has not recorded */
+.bk-now .bar i {
+  width: 100%;
+  background: linear-gradient(90deg, rgba(124,58,237,.25) 0%, #7C3AED 35%, #C2408A 60%, rgba(194,64,138,.25) 100%);
+  background-size: 220% 100%; animation: bkSlide 2.4s linear infinite;
+}
+@keyframes bkSlide { from { background-position: 0 0; } to { background-position: -220% 0; } }
+@media (prefers-reduced-motion: reduce) { .bk-now .bar i { animation: none; } }
+/* the big add button in the middle of the bar */
+.tabbar button[data-view="add"] .ti {
+  width: 46px; height: 46px; margin-top: -14px; border-radius: 50%;
+  background: linear-gradient(180deg, #7C3AED 0%, #5B2A86 100%);
+  box-shadow: 0 10px 20px rgba(74,29,124,.4);
+}
+.tabbar button[data-view="add"] .ti svg { width: 22px; height: 22px; stroke: #fff; }
+.tabbar button[data-view="add"] { color: #4A1D7C; }
 </style>
 </head>
 <body data-view="home">
@@ -2265,13 +2547,65 @@ setTimeout(function () {
   </section>
 
   <section class="view" id="view-books">
-    <div class="letters" id="letters" aria-label="Browse by letter"></div>
-    <div class="res-head">
-      <div class="count" id="resCount"></div>
-      <div class="count" id="resHint"></div>
+    <div class="bk-hero">
+      <div class="bk-art" aria-hidden="true"></div>
+      <div class="bk-hero-in">
+        <h1 class="bk-h1">All Books</h1>
+        <p class="bk-count"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 7.5C10 5.8 6.8 5.4 4 6v12c2.8-.6 6-.2 8 1.5 2-1.7 5.2-2.1 8-1.5V6c-2.8-.6-6-.2-8 1.5z"/><path d="M12 7.5v12"/></svg><b id="bkCount">0</b> <span id="bkCountLbl">books in your library</span></p>
+      </div>
     </div>
-    <div class="sel-bar" id="selBar"></div>
-    <div id="results"></div>
+    <div class="bk-search" id="bkSearch">
+      <span class="mag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.6 16.6 21 21"/></svg></span>
+      <input id="bq" type="search" autocomplete="off" spellcheck="false" placeholder="Search by title, author or publisher" aria-label="Search by title, author or publisher">
+      <button class="bk-go" id="bqGo" type="button" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.6 16.6 21 21"/></svg></button>
+    </div>
+
+    <div class="bk-pills">
+     <div class="bk-pillrow" id="bkPills" role="group" aria-label="Filter books">
+      <button type="button" class="bk-pill p-all on" data-bread="all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 7.5C10 5.8 6.8 5.4 4 6v12c2.8-.6 6-.2 8 1.5 2-1.7 5.2-2.1 8-1.5V6c-2.8-.6-6-.2-8 1.5z"/><path d="M12 7.5v12"/></svg>All</button>
+      <button type="button" class="bk-pill p-unread" data-bread="unread"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3h10a1 1 0 0 1 1 1v17l-6-4-6 4V4a1 1 0 0 1 1-1z"/></svg>Unread</button>
+      <button type="button" class="bk-pill p-reading" data-bread="reading"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3h10a1 1 0 0 1 1 1v17l-6-4-6 4V4a1 1 0 0 1 1-1z"/></svg>Reading</button>
+      <button type="button" class="bk-pill p-finished" data-bread="read"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.8"/></svg>Finished</button>
+      <button type="button" class="bk-pill p-wish" data-bread="wish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.2l2.3 10.2h9.6L19 7H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>To Buy</button>
+     </div>
+      <button type="button" class="bk-sort" id="bkSort" aria-label="Sort books" title="Sort: Title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M4 12h7M4 17h5"/><path d="M17 6v12M17 18l3-3M17 18l-3-3"/></svg>
+      </button>
+    </div>
+
+    <div class="bk-wrap">
+      <div class="bk-now" id="bkNow" hidden>
+        <div>
+          <span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 7.5C10 5.8 6.8 5.4 4 6v12c2.8-.6 6-.2 8 1.5 2-1.7 5.2-2.1 8-1.5V6c-2.8-.6-6-.2-8 1.5z"/><path d="M12 7.5v12"/></svg>Currently Reading</span>
+          <h3 id="bkNowTitle"></h3>
+          <p class="by" id="bkNowAuthor"></p>
+          <div class="bar"><i></i></div>
+          <div class="meta" id="bkNowMeta"></div>
+        </div>
+        <div class="art" aria-hidden="true"></div>
+      </div>
+
+      <div class="bk-shelfhead">
+        <h2>Your Shelf</h2>
+        <div class="bk-toggle" role="group" aria-label="Layout">
+          <button type="button" id="bkGridBtn" class="on" aria-label="Grid view">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+          </button>
+          <button type="button" id="bkListBtn" aria-label="List view">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="letters" id="letters" aria-label="Browse by letter"></div>
+      <div class="res-head">
+        <div class="count" id="resCount"></div>
+        <div class="count" id="resHint"></div>
+      </div>
+      <div id="bAuthorBanner"></div>
+      <div class="sel-bar" id="selBar"></div>
+      <div id="results"></div>
+    </div>
   </section>
 
   <!-- ============ ADD / EDIT ============ -->
@@ -3944,76 +4278,152 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     });
   }, { passive: true });
 
+  /* ---------------- All Books: his shelf ----------------
+     The covers are drawn from the title and author, because his books have no
+     cover images: the same book always gets the same colours. */
+  var BK_PALETTE = ['#4A1D7C', '#7C3AED', '#A32A6B', '#1F7A4D', '#B45309', '#0F766E', '#9D174D', '#4338CA', '#7C2D12', '#155E75'];
+
+  function coverGradient(b) {
+    var s = (b.title || '') + '|' + (b.author || ''), n = 0;
+    for (var i = 0; i < s.length; i++) n = (n * 31 + s.charCodeAt(i)) % 100000;
+    var a = BK_PALETTE[n % BK_PALETTE.length];
+    var c = BK_PALETTE[(n >> 3) % BK_PALETTE.length];
+    return 'linear-gradient(150deg, ' + a + ' 0%, ' + c + ' 100%)';
+  }
+
+  var BK_NO_AUTHOR = /^(unknown|অজানা|অজ্ঞাত)$/i;
+  function bkAuthorOk(b) {
+    var a = String((b && b.author) || '').trim();
+    return !!a && !BK_NO_AUTHOR.test(a);
+  }
+
+  function shelfCard(b) {
+    return '<article class="bk-cell book" data-id="' + esc(b.id) + '">' +
+      '<div class="cover" style="background:' + coverGradient(b) + '">' +
+      '<span class="t">' + esc(b.title) + '</span>' +
+      (bkAuthorOk(b) ? '<span class="a">' + esc(b.author) + '</span>' : '') +
+      '</div>' +
+      '<p class="nm">' + esc(b.title) + '</p>' +
+      (bkAuthorOk(b) ? '<p class="au">' + esc(b.author) + '</p>' : '') +
+      '<span class="chip ' + BH.STATUS_CLASS[b.status] + '">' + BH.STATUS_LABEL[b.status] + '</span>' +
+      '</article>';
+  }
+
+  function booksEmptyHTML() {
+    if (ui.q) return '<div class="empty" style="grid-column:1/-1"><div class="big">⌕</div><h3>No book matches</h3><p>Try a different word, or clear the search.</p></div>';
+    if ((ui.read || 'all') !== 'all') return '<div class="empty" style="grid-column:1/-1"><div class="big">＋</div><h3>Nothing here yet</h3><p>Books with this status will show up here.</p></div>';
+    return '<div class="empty" style="grid-column:1/-1"><div class="big">＋</div><h3>Your shelf is empty</h3>' +
+      '<p>Add your first book and it will stand here.</p>' +
+      '<button class="cta" type="button" data-act="addfirst"><span class="plus">+</span> Add your first book</button></div>';
+  }
+
   function renderSearch() {
     paintScene();
 
+    var c = BH.counts();
+    setTxt('bkCount', bn(c.total));
+    var lbl = document.getElementById('bkCountLbl');
+    if (lbl) lbl.textContent = c.total === 1 ? 'book in your library' : 'books in your library';
+
+    var bqi = $('#bq');
+    if (bqi && bqi.value !== (ui.q || '')) bqi.value = ui.q || '';
+
+    $$('#bkPills [data-bread]').forEach(function (btn) {
+      btn.classList.toggle('on', (btn.getAttribute('data-bread') || 'all') === (ui.read || 'all'));
+    });
+    var sortBtn = $('#bkSort');
+    if (sortBtn) sortBtn.setAttribute('title', 'Sort: ' + ({ title: 'Title', author: 'Author', new: 'Recently added' }[ui.bSort || 'title']));
+
+    /* the book he is reading now */
+    var nowBox = $('#bkNow');
+    if (nowBox) {
+      var reading = S.books.filter(function (b) { return b.status === 'reading'; });
+      if (reading.length) {
+        var rb = reading[0];
+        setTxt('bkNowTitle', rb.title);
+        setTxt('bkNowAuthor', bkAuthorOk(rb) ? rb.author : '');
+        /* no page count is stored, so the card never invents a percentage */
+        setTxt('bkNowMeta', reading.length > 1 ? bn(reading.length) + ' books in progress' : 'Reading now');
+        nowBox.hidden = false;
+      } else {
+        nowBox.hidden = true;
+      }
+    }
+
+    var out = $('#results');
+    if (!out) return;
+    var view = $('#view-books');
+    var bannerBox = $('#bAuthorBanner');
+
     /* the wishlist is its own list, not a slice of the library */
-    if (ui.read === 'wish') {
-      $('#letters').style.display = 'none';
-      $('#authorBanner').innerHTML = '';
+    if ((ui.read || 'all') === 'wish') {
+      if (view) view.classList.add('bk-list-mode');
+      var letters = $('#letters');
+      if (letters) letters.style.display = 'none';
       var wishes = S.wishes.filter(function (w) { return BH.matchesWish(w, ui.q); }).slice().reverse();
       $('#resCount').innerHTML = '<b>' + bn(wishes.length) + '</b> to buy';
       $('#resHint').textContent = S.wishes.length ? 'Wishlist' : '';
-      $('#results').innerHTML = wishes.length ? wishes.map(wishCard).join('') :
+      if (bannerBox) bannerBox.innerHTML = '';
+      out.className = '';
+      out.innerHTML = wishes.length ? wishes.map(wishCard).join('') :
         '<div class="empty"><div class="big">＋</div><h3>Nothing on the wishlist</h3>' +
         '<p>Open the <b>Add</b> tab, choose <b>I want to buy it</b> and save it there.</p></div>';
       return;
     }
-    $('#letters').style.display = '';
 
-    renderLetters($('#letters'), ui.letter, function (l) { ui.letter = l; ui.limit = 60; renderSearch(); });
+    var lettersEl = $('#letters');
+    if (lettersEl) lettersEl.style.display = '';
+    renderLetters($('#letters'), ui.bLetter, function (l) { ui.bLetter = l; ui.bLimit = 60; renderSearch(); });
 
     var opts = {
-      q: ui.q, field: ui.field, read: ui.read, letter: ui.letter,
-      fic: ui.fic, lang: ui.lang, lentOnly: ui.lentOnly, sort: 'title'
+      q: ui.q, field: 'all', read: (ui.read || 'all'), letter: ui.bLetter || '',
+      fic: '', lang: '', lentOnly: false, sort: ui.bSort || 'title'
     };
     var list = BH.filterBooks(opts);
 
-    /* author banner */
+    var filtering = ui.q || ui.bLetter || (ui.read || 'all') !== 'all';
+    $('#resCount').innerHTML = '<b>' + bn(list.length) + '</b> ' + (filtering ? 'books found' : (list.length === 1 ? 'book' : 'books'));
+    $('#resHint').textContent = '';
+
+    /* author banner: who he owns, and a way to see only their books */
     var banner = '';
-    if (ui.q && ui.field !== 'publisher') {
+    if (ui.q) {
       var am = BH.findAuthorMatches(ui.q);
-      if (am.length && !(am.length === 1 && BH.norm(am[0].author) === BH.norm(ui.q) && ui.field === 'author')) {
+      if (am.length) {
         var a = am[0];
         banner = '<div class="author-banner">' +
           '<div class="lbl">Author found</div>' +
           '<p class="who">' + esc(a.author) + '</p>' +
-          '<p class="n">You own <b>' + bn(a.count) + '</b> books by this author' +
-          (am.length > 1 ? ' · ' + bn(am.length - 1) + ' more authors match' : '') + '</p>' +
+          '<p class="n">You own <b>' + bn(a.count) + '</b> books by this author</p>' +
           '<button type="button" class="chip" id="authorOnly" data-author="' + esc(a.author) +
           '" style="margin-top:9px" aria-pressed="true">Show only these books</button>' +
           '</div>';
       }
     }
-    $('#authorBanner').innerHTML = banner;
+    if (bannerBox) bannerBox.innerHTML = banner;
 
-    var filtering = ui.q || ui.letter || ui.read !== 'all' || ui.fic || ui.lang || ui.lentOnly;
-    $('#resCount').innerHTML = filtering
-      ? '<b>' + bn(list.length) + '</b> books found'
-      : '<b>' + bn(list.length) + '</b> books';
-    $('#resHint').textContent = ui.lentOnly ? 'Lent out only' : '';
-
-    var emptyHTML;
-    if (!S.books.length) {
-      emptyHTML = '<div class="empty"><h3>No books yet</h3>' +
-        '<p>Open the <b>Add</b> tab and enter your first book.</p>' +
-        '<button class="cta" type="button" data-act="addfirst"><span class="plus">+</span> Add your first book</button></div>';
-    } else {
-      if (ui.letter && !ui.q && ui.read === 'all' && !ui.fic && !ui.lang && !ui.lentOnly) {
-        emptyHTML = '<div class="empty"><div class="big">' + esc(ui.letter) + '</div><h3>No books under “' + esc(ui.letter) + '”</h3>' +
-          '<p>Tap <b>All</b> in the letter row to see every book, or add one whose title starts with ' + esc(ui.letter) + '.</p></div>';
-      } else {
-        emptyHTML = '<div class="empty"><div class="big">○</div><h3>Nothing found</h3>' +
-          '<p>Try part of the title or the author, in Bengali or English letters.<br>For example: “poth” or “রবীন্দ্র”.</p></div>';
-      }
+    if (ui.bMode === 'list') {
+      if (view) view.classList.add('bk-list-mode');
+      out.className = '';
+      BH.renderList(out, list, {
+        limit: ui.bLimit || 60, moreKey: 'search', autoload: true,
+        emptyHTML: booksEmptyHTML()
+      });
+      armMore(out);
+      return;
     }
-    ui.lastList = list;
-    BH.renderList($('#results'), list, { limit: ui.limit, emptyHTML: emptyHTML, moreKey: 'search', autoload: true });
-    armMore($('#results'));
-    selBar(); selSync();
+
+    if (view) view.classList.remove('bk-list-mode');
+    out.className = 'bk-grid';
+    var limit = ui.bLimit || 60;
+    var slice = list.slice(0, limit);
+    if (!slice.length) { out.innerHTML = booksEmptyHTML(); return; }
+    var more = list.length > limit
+      ? '<button type="button" class="bk-more" id="bkMore">Show ' + bn(Math.min(60, list.length - limit)) + ' more of ' + bn(list.length) + '</button>'
+      : '';
+    out.innerHTML = slice.map(shelfCard).join('') + more;
   }
 
-  /* ---------------- browse view ---------------- */
   function renderBrowse() {
     var c = BH.counts();
 
@@ -6450,6 +6860,59 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
   pairs.forEach(function (p) {
     var el = document.getElementById(p[0]);
     if (el) el.addEventListener('click', p[1]);
+  });
+
+  /* ---------------- All Books: search, pills, sort and layout ---------------- */
+  function booksUI() { return (window.BHUI && window.BHUI.ui) || null; }
+  function redrawBooks() { try { if (window.BHUI && window.BHUI.renderAll) window.BHUI.renderAll(); } catch (e) {} }
+
+  var bqIn = document.getElementById('bq');
+  if (bqIn) {
+    bqIn.addEventListener('input', function () {
+      var u = booksUI(); if (!u) return;
+      u.q = bqIn.value;
+      u.limit = 60; u.bLimit = 60;
+      redrawBooks();
+    });
+  }
+  var bqGo = document.getElementById('bqGo');
+  if (bqGo) bqGo.addEventListener('click', function () {
+    if (bqIn) { try { bqIn.blur(); } catch (e) {} }
+    redrawBooks();
+  });
+
+  document.addEventListener('click', function (e) {
+    var pill = e.target.closest ? e.target.closest('#bkPills [data-bread]') : null;
+    if (pill) {
+      var u = booksUI(); if (!u) return;
+      u.read = pill.getAttribute('data-bread') || 'all';
+      u.bLetter = ''; u.bLimit = 60;
+      redrawBooks();
+      return;
+    }
+    var more = e.target.closest ? e.target.closest('#bkMore') : null;
+    if (more) {
+      var u2 = booksUI(); if (!u2) return;
+      u2.bLimit = (u2.bLimit || 60) + 60;
+      redrawBooks();
+      return;
+    }
+    var srt = e.target.closest ? e.target.closest('#bkSort') : null;
+    if (srt) {
+      var u3 = booksUI(); if (!u3) return;
+      var order = ['title', 'author', 'new'];
+      u3.bSort = order[(order.indexOf(u3.bSort || 'title') + 1) % order.length];
+      redrawBooks();
+      return;
+    }
+    var g = e.target.closest ? e.target.closest('#bkGridBtn, #bkListBtn') : null;
+    if (g) {
+      var u4 = booksUI(); if (!u4) return;
+      u4.bMode = g.id === 'bkListBtn' ? 'list' : 'grid';
+      document.getElementById('bkGridBtn').classList.toggle('on', u4.bMode === 'grid');
+      document.getElementById('bkListBtn').classList.toggle('on', u4.bMode === 'list');
+      redrawBooks();
+    }
   });
 
   /* the Finished screen's own top bar, search and empty-state button */
