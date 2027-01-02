@@ -1641,7 +1641,7 @@ body[data-view="home"] main { padding: 0; max-width: 100%; }
 }
 
 /* ---------- page ---------- */
-.hb-wrap { padding: 14px 16px calc(30px + env(safe-area-inset-bottom)); max-width: 720px; margin: 0 auto; }
+.hb-wrap { padding: 14px 20px calc(30px + env(safe-area-inset-bottom)); max-width: 720px; margin: 0 auto; }
 
 .hb-hero { position: relative; }
 .hb-badge {
@@ -1891,7 +1891,7 @@ body[data-view="home"] .more-btn { color: #4A1D7C; }
 /* ---------- narrow phones ---------- */
 @media (max-width: 380px) {
   .hb-top { padding-left: 13px; padding-right: 13px; }
-  .hb-wrap { padding-left: 13px; padding-right: 13px; }
+  .hb-wrap { padding-left: 16px; padding-right: 16px; }
   .hb-nav button { font-size: 12.5px; padding: 9px 1px 10px; }
   .hb-brand b { font-size: 17px; }
   .hb-brand i { font-size: 19px; }
@@ -2048,6 +2048,63 @@ body[data-sub="finished"] main { padding: 0; max-width: 100%; }
   box-shadow: 0 10px 22px rgba(74, 29, 124, .24);
 }
 .fin-empty .cta svg { width: 15px; height: 15px; }
+
+/* Finished screen: his spec, 2 Jan 2027 */
+.fin-stage .hb-spark { display: none; }
+.fin-stage .fin-leaf { position: absolute; width: 34px; pointer-events: none; z-index: 3; }
+.fin-stage .fin-leaf.a { left: 4px; top: 6%; transform: rotate(-14deg); }
+.fin-stage .fin-leaf.b { right: 6px; bottom: 4%; transform: rotate(160deg); }
+#finScreen .hb-nav button.on {
+  background: linear-gradient(135deg, #FCE7F3 0%, #FFEDD5 100%);
+  color: #6D28D9; font-weight: 700; box-shadow: none;
+}
+#finScreen .hb-nav button.on::after { background: #F5B942; }
+.fin-empty {
+  border-radius: 24px; background: #fff; border: 0; position: relative; overflow: hidden;
+  box-shadow: 0 12px 30px rgba(120, 80, 40, .10); padding: 26px 20px 24px;
+}
+.fin-empty .med {
+  width: 58px; height: 58px;
+  background: linear-gradient(135deg, #EC4899 0%, #6D28D9 100%);
+  box-shadow: 0 10px 22px rgba(140, 60, 160, .28);
+}
+.fin-empty .med svg { stroke: #fff; color: #fff; }
+.fin-empty h3 { font-size: 22px; color: #2A1065; }
+.fin-empty p { color: #6B5A78; font-size: 13px; }
+.fin-empty .cta { background: linear-gradient(180deg, #7C3AED 0%, #6D28D9 100%); }
+.fin-empty::after {
+  content: ''; position: absolute; left: -10px; bottom: -10px; width: 70px; height: 70px;
+  background: radial-gradient(circle at 30% 70%, rgba(185, 201, 166, .5), rgba(185, 201, 166, 0) 70%);
+  pointer-events: none;
+}
+.fin-list { display: grid; gap: 12px; margin: 16px 0 0; }
+#finScreen .fin-book {
+  display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px;
+  background: #fff; border: 0; border-radius: 20px;
+  box-shadow: 0 8px 22px rgba(120, 80, 40, .10);
+}
+#finScreen .fin-book .fc-cover {
+  flex: 0 0 auto; width: 54px; aspect-ratio: 2 / 3; border-radius: 12px; overflow: hidden;
+  position: relative; display: flex; align-items: center; justify-content: center;
+  padding: 5px; box-shadow: 0 4px 10px rgba(60, 30, 20, .18);
+}
+#finScreen .fin-book .fc-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#finScreen .fin-book .fc-cover span {
+  font-family: 'Playfair Display', Georgia, serif; font-size: 7px; line-height: 1.2; font-weight: 600;
+  color: #fff; text-align: center; text-shadow: 0 1px 2px rgba(0,0,0,.35);
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+#finScreen .fin-book .fc-main { min-width: 0; flex: 1 1 auto; }
+#finScreen .fin-book h3 {
+  font-family: 'Playfair Display', Georgia, serif; font-size: 14px; font-weight: 700;
+  color: #2A1065; margin: 0; line-height: 1.25;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+#finScreen .fin-book .au { font-size: 11px; color: #8A7A72; margin: 3px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#finScreen .fin-book .fc-pill {
+  display: inline-flex; align-items: center; margin-top: 7px; padding: 3px 10px;
+  border-radius: 999px; background: #DCFCE7; color: #16A34A; font-size: 10px; font-weight: 700;
+}
 
 /* his own finished books, lit for the cream page */
 body[data-sub="finished"] .book { background: #FFFFFF; border-color: #F2E4D2; box-shadow: 0 4px 14px rgba(120, 80, 40, .07); }
@@ -2735,7 +2792,7 @@ setTimeout(function () {
           </span>
         </div>
 
-        <h1 class="fin-h1">Stories you've finished,<br>journeys <span class="hb-script">lived.<svg class="hb-swash" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 13C52 3 150 2 197 11"/></svg><svg class="hb-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1c.7 6 4.3 9.6 11 11-6.7 1.4-10.3 5-11 11-.7-6-4.3-9.6-11-11C7.7 10.6 11.3 7 12 1z"/></svg><svg class="hb-star b" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1c.7 6 4.3 9.6 11 11-6.7 1.4-10.3 5-11 11-.7-6-4.3-9.6-11-11C7.7 10.6 11.3 7 12 1z"/></svg></span></h1>
+        <h1 class="fin-h1">Stories you've finished,<br>journeys <span class="hb-script">lived.<svg class="hb-swash" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 13C52 3 150 2 197 11"/></svg></span></h1>
         <p class="fin-sub">Every book you complete will stay here.</p>
 
         <div class="hb-search fin-search" id="finSearchWrap">
@@ -2755,6 +2812,8 @@ setTimeout(function () {
           <div class="hb-arch">
             <div class="hb-arch-img" role="img" aria-label="Reading in my library"></div>
           </div>
+          <svg class="fin-leaf a" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C6 17 4 11 6 4c7-1 12 4 12 10 0 4-3 6-6 7z" fill="#B9C9A6" opacity=".5"/></svg>
+          <svg class="fin-leaf b" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C6 17 4 11 6 4c7-1 12 4 12 10 0 4-3 6-6 7z" fill="#C6B98C" opacity=".45"/></svg>
           <figure class="hb-quote fin-quote" id="finQuote">
             <span class="mark" aria-hidden="true">&ldquo;</span>
             <blockquote class="txt" id="finQuoteTxt"></blockquote>
@@ -4010,6 +4069,22 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>' +
     '</div>';
 
+  /* his finished books: cover left, then the book's own details */
+  function finCard(b) {
+    var cov = window.BH_COVERS && window.BH_COVERS[b.id];
+    var cover = cov
+      ? '<div class="fc-cover has"><img src="' + esc(cov) + '" alt="" loading="lazy"></div>'
+      : '<div class="fc-cover" style="background:' + coverGradient(b) + '"><span>' + esc(b.title) + '</span></div>';
+    return '<article class="book fin-book" data-id="' + esc(b.id) + '">' +
+      cover +
+      '<div class="fc-main">' +
+        '<h3>' + esc(b.title) + '</h3>' +
+        (bkAuthorOk(b) ? '<p class="au">' + esc(b.author) + '</p>' : '') +
+        '<span class="fc-pill">Finished</span>' +
+      '</div>' +
+      '</article>';
+  }
+
   function finStats() {
     var c = BH.counts();
     setTxt('finBooks', bn(c.total));
@@ -4026,10 +4101,10 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     var q = BOOK_QUOTES[k];
     var t = $('#finQuoteTxt'), b = $('#finQuoteBy'), d = $('#finDots');
     if (t) t.textContent = q.q;
-    if (b) b.textContent = q.w ? q.a + ' · ' + q.w : q.a;
+    if (b) b.textContent = q.a;
     if (d) {
       var html = '';
-      for (var j = 0; j < n; j++) html += '<i class="' + (j === k ? 'on' : '') + '"></i>';
+      for (var j = 0; j < 3; j++) html += '<i class="' + (j === (k % 3) ? 'on' : '') + '"></i>';
       d.innerHTML = html;
     }
     fqNext = k;
@@ -4086,11 +4161,10 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     var list = BH.filterBooks({ q: q, field: 'all', read: 'read', letter: '', fic: '', lang: '', lentOnly: false, sort: 'title' });
     if (!list.length) {
       out.innerHTML = q
-        ? '<div class="fin-empty"><h3>No finished book matches</h3><p>Try another word, or clear the search.</p></div>'
+        ? '<div class="fin-empty"><h3>No finished books found.</h3><p>Try another word, or clear the search.</p></div>'
         : FIN_EMPTY;
     } else {
-      out.innerHTML = '';
-      BH.renderList(out, list, { limit: 60, moreKey: 'fin' });
+      out.innerHTML = list.slice(0, 60).map(finCard).join('');
     }
     finQuoteStart();
   }
