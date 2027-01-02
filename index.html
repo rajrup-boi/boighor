@@ -2301,6 +2301,13 @@ body[data-view="books"] .tabbar button[data-view="add"] .ti svg { width: 18px; h
 #view-books .bk-pill svg { width: 9px; height: 9px; }
 #view-books .bk-pillrow { gap: 3px; }
 #view-books .bk-sort { width: 36px; height: 36px; }
+@media (max-width: 380px) {
+  #view-books .bk-pills { padding: 12px 10px 0; }
+  #view-books .bk-pill { font-size: 9px; padding: 0 5px; gap: 2px; }
+  #view-books .bk-pill svg { width: 8px; height: 8px; }
+  #view-books .bk-pillrow { gap: 2px; }
+  #view-books .bk-sort { width: 32px; height: 32px; }
+}
 /* no duplicate count line; tighter shelf head */
 #view-books .res-head { display: none; }
 #view-books .bk-shelfhead { margin: 12px 0 10px; }
@@ -2515,6 +2522,7 @@ body[data-view="books"] .res-head .count b { color: #2C0A55; }
 /* the big add button in the middle of the bar */
 .tabbar button[data-view="add"] .ti {
   width: 46px; height: 46px; margin-top: -14px; border-radius: 50%;
+  display: grid; place-items: center; line-height: 0;
   background: linear-gradient(180deg, #7C3AED 0%, #5B2A86 100%);
   box-shadow: 0 10px 20px rgba(74,29,124,.4);
 }
@@ -4625,8 +4633,17 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
 
     /* author banner: who he owns, and a way to see only their books */
     var banner = '';
-    if (ui.q) {
-      var am = BH.findAuthorMatches(ui.q);
+    var BK_JUNK_AUTHOR = /^(unknown|unk|anonymous|n\/?a|অজানা|অজ্ঞাত|একাধিক সংকলন.*|multiple anthologies?.*|various.*|\s*)$/i;
+    function bkRealAuthor(a) {
+      var v = String(a || '').trim();
+      if (!v) return false;
+      if (BK_JUNK_AUTHOR.test(v)) return false;
+      if (/সংকলন/.test(v)) return false;
+      if (/antholog/i.test(v)) return false;
+      return true;
+    }
+    if (ui.q && list.length) {
+      var am = BH.findAuthorMatches(ui.q).filter(function (x) { return bkRealAuthor(x.author); });
       if (am.length) {
         var a = am[0];
         banner = '<div class="author-banner">' +
@@ -6762,7 +6779,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
         setView('home'); renderQuick();
         return;
       }
-      var card = e.target.closest('.book');
+      var card = e.target.closest('.book, .bk-top, .bk-cap, #hbNow');
       if (card && card.dataset.id) {
         var book = S.books.find(function (b) { return b.id === card.dataset.id; });
         if (book) fillForm(book);
