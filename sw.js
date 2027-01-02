@@ -1,8 +1,9 @@
 /* Rajrup's Bookshelf — service worker
+   v4: cache bumped so every phone drops the older page it kept
    v3: the page is network-first with a short timeout so a slow connection
    falls back to the copy on the phone instead of leaving a half-drawn screen,
    and every asset it asks for comes from one version of the app. */
-var CACHE = 'bookshelf-v3';
+var CACHE = 'bookshelf-v4';
 var SHELL = ['./', './index.html', './manifest.webmanifest'];
 /* how long the network gets before the cached page is used */
 var PAGE_TIMEOUT = 3500;

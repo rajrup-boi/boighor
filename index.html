@@ -2157,6 +2157,66 @@ body[data-view="books"] .tabbar .ti svg { width: 19px; height: 19px; }
 body[data-view="books"] .tabbar button[data-view="add"] .ti { width: 42px; height: 42px; }
 body[data-view="books"] .tabbar button[data-view="add"] .ti svg { width: 18px; height: 18px; }
 
+/* All Books: his written spec, 2 Jan 2027 — compact, one screen, no side scroll */
+#view-books { overflow-x: clip; }
+#view-books .bk-hero { height: 260px; padding: 16px 20px 0; border-radius: 0 0 28px 28px; }
+#view-books .bk-h1 { margin: 24px 0 0; font-size: 34px; letter-spacing: -.4px; }
+#view-books .bk-count { margin-top: 8px; font-size: 13px; }
+#view-books .bk-search { height: 56px; border-radius: 28px; margin: -28px auto 0; padding: 6px 6px 6px 18px; }
+#view-books .bk-search input { padding: 0; }
+#view-books .bk-search .mag svg { width: 18px; height: 18px; }
+#view-books .bk-go { width: 44px; height: 44px; }
+#view-books .bk-go svg { width: 17px; height: 17px; }
+#view-books .bk-pills { padding: 12px 20px 0; gap: 8px; }
+#view-books .bk-pillrow { gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 0 0 2px; }
+#view-books .bk-pill { height: 40px; border-radius: 20px; padding: 0 12px; font-size: 12px; gap: 6px; border: 1px solid #EFE3D4; }
+#view-books .bk-pill svg { width: 11px; height: 11px; }
+#view-books .bk-sort { width: 40px; height: 40px; }
+#view-books .bk-wrap { padding: 0 20px; }
+#view-books .bk-now { border-radius: 24px; margin-top: 14px; }
+#view-books .bk-shelfhead { margin: 14px 0 0; }
+#view-books .letters { display: none; }
+#view-books .res-head { margin: 6px 0 0; }
+#view-books .bk-stand-row, #view-books .bk-caps { column-gap: 16px; }
+#view-books .bk-top .cover { aspect-ratio: 2 / 3; border-radius: 12px; }
+#view-books .bk-row { margin-bottom: 18px; }
+#view-books .bk-caps { margin-top: 17px; }
+#view-books .bk-cap .chip.st-reading { background: #FCE7F3; color: #DB2777; }
+#view-books .bk-cap .chip.st-unread { background: #DBEAFE; color: #2563EB; }
+#view-books .bk-cap .chip.st-read { background: #DCFCE7; color: #16A34A; }
+#view-books .bk-cap .nm { font-size: 12px; }
+#view-books .bk-cap .au { font-size: 10px; }
+
+/* header brand row (his spec: logo + wordmark left, avatar right) */
+#view-books .bk-brandrow { display: flex; align-items: center; gap: 10px; padding-top: 2px; }
+#view-books .bk-brandwrap { display: flex; align-items: center; gap: 9px; min-width: 0; }
+#view-books .bk-logo { width: 36px; height: 36px; flex: 0 0 auto; display: block; }
+#view-books .bk-brand { display: flex; flex-direction: column; line-height: .98; min-width: 0; }
+#view-books .bk-brand b {
+  font-family: 'Playfair Display', Georgia, serif; font-size: 19px; font-weight: 700;
+  color: #fff; letter-spacing: .1px; white-space: nowrap;
+}
+#view-books .bk-brand i {
+  font-family: 'Great Vibes', 'Playfair Display', cursive; font-style: normal;
+  font-size: 21px; color: #F5B942; margin-top: -3px; letter-spacing: .3px; white-space: nowrap;
+}
+#view-books .bk-av {
+  width: 38px; height: 38px; flex: 0 0 auto; margin-left: auto; border-radius: 50%;
+  background-image: url('art-home.webp'); background-size: 380% auto;
+  background-position: 48% 54%; background-repeat: no-repeat;
+  box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 0 0 4px rgba(167,139,250,.75);
+}
+/* chips: all five plus sort fit the row */
+#view-books .bk-pills { padding: 12px 14px 0; gap: 8px; }
+#view-books .bk-pill { height: 40px; border-radius: 20px; padding: 0 7px; font-size: 10px; gap: 4px; }
+#view-books .bk-pill svg { width: 9px; height: 9px; }
+#view-books .bk-pillrow { gap: 3px; }
+#view-books .bk-sort { width: 36px; height: 36px; }
+/* no duplicate count line; tighter shelf head */
+#view-books .res-head { display: none; }
+#view-books .bk-shelfhead { margin: 12px 0 10px; }
+#view-books .bk-h1 { margin: 16px 0 0; }
+
 /* the empty card, lit for this page */
 #view-books .empty {
   background: #FFFCF7; border: 1px solid #F3E4D2; border-radius: 20px;
@@ -2577,6 +2637,13 @@ setTimeout(function () {
     <div class="bk-hero">
       <div class="bk-art" aria-hidden="true"></div>
       <div class="bk-hero-in">
+        <div class="bk-brandrow">
+          <div class="bk-brandwrap">
+            <svg class="bk-logo" viewBox="0 0 48 48" aria-hidden="true"><path d="M13.4 13.2 13.4 6.6 18.9 10.3 24 4.8 29.1 10.3 34.6 6.6 34.6 13.2Z" fill="#F5B942" stroke="#F5B942" stroke-width="1.6" stroke-linejoin="round"/><path d="M24 17.6c-3.9-3.3-10.6-4.2-15.4-2.9v20.6c4.8-1.3 11.5-.4 15.4 2.9z" fill="#8A5CB8" stroke="#F5B942" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 17.6c3.9-3.3 10.6-4.2 15.4-2.9v20.6c-4.8-1.3-11.5-.4-15.4 2.9z" fill="#B79BE0" stroke="#F5B942" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 17.6v20.6" stroke="#F5B942" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <div class="bk-brand"><b>Rajrup's</b><i>Bookshelf</i></div>
+          </div>
+          <div class="bk-av" role="img" aria-label="Rajrup"></div>
+        </div>
         <h1 class="bk-h1">All Books</h1>
         <p class="bk-count"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 7.5C10 5.8 6.8 5.4 4 6v12c2.8-.6 6-.2 8 1.5 2-1.7 5.2-2.1 8-1.5V6c-2.8-.6-6-.2-8 1.5z"/><path d="M12 7.5v12"/></svg><b id="bkCount">0</b> <span id="bkCountLbl">books in your library</span></p>
       </div>
