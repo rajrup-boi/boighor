@@ -2156,6 +2156,13 @@ body[data-view="browse"] .tabbar button[data-view="add"] .ti svg { stroke: #fff;
   color: #fff; margin: 6px 0 0; letter-spacing: -.3px;
 }
 #libPage .lb-h1 .hb-script { color: #F5B942; padding: 0 2px; }
+.hb-nav.topnav {
+  display: flex; gap: 4px; max-width: 100%; overflow-x: auto; overflow-y: hidden;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none; position: relative;
+}
+.hb-nav.topnav::-webkit-scrollbar { display: none; }
+.hb-nav.topnav button { flex: 0 0 auto; white-space: nowrap; }
+.topnav-slot { display: block; max-width: 100%; background: #FFF7EE; }
 .sec-split { display: grid; grid-template-columns: 55% 45%; gap: 12px; align-items: start; }
 .sec-split-text { min-width: 0; }
 .sec-artwrap { position: relative; }
@@ -2901,13 +2908,7 @@ setTimeout(function () {
         </button>
         <div class="hb-av" role="img" aria-label="Rajrup"></div>
       </div>
-      <nav class="hb-nav" aria-label="Sections">
-        <button type="button" class="on" id="hbNavHome">Home</button>
-        <button type="button" id="hbNavLibrary">Library</button>
-        <button type="button" data-sub="reading">Reading</button>
-        <button type="button" data-sub="finished">Finished</button>
-        <button type="button" data-sub="wish">To Buy</button>
-      </nav>
+      <div class="topnav-slot" data-nav="view:home"></div>
     </div>
 
     <div class="hb-wrap">
@@ -3054,6 +3055,7 @@ setTimeout(function () {
           </div>
           <div class="bk-av" role="img" aria-label="Rajrup"></div>
         </div>
+        <div class="topnav-slot" data-nav="view:books"></div>
         <h1 class="bk-h1">All Books</h1>
         <p class="bk-count"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 7.5C10 5.8 6.8 5.4 4 6v12c2.8-.6 6-.2 8 1.5 2-1.7 5.2-2.1 8-1.5V6c-2.8-.6-6-.2-8 1.5z"/><path d="M12 7.5v12"/></svg><b id="bkCount">0</b> <span id="bkCountLbl">books in your library</span></p>
       </div>
@@ -3125,13 +3127,7 @@ setTimeout(function () {
           </button>
           <div class="hb-av" role="img" aria-label="Rajrup"></div>
         </div>
-        <nav class="hb-nav" aria-label="Sections">
-          <button type="button" id="finNavHome">Home</button>
-          <button type="button" id="finNavLibrary">Library</button>
-          <button type="button" data-sub="reading">Reading</button>
-          <button type="button" class="on" data-sub="finished" aria-current="page">Finished</button>
-          <button type="button" data-sub="wish">To Buy</button>
-        </nav>
+        <div class="topnav-slot" data-nav="sub:finished"></div>
       </div>
 
       <div class="hb-wrap">
@@ -3209,6 +3205,7 @@ setTimeout(function () {
     <div class="row-links start" id="addBackRow">
       <button type="button" class="btn ghost sm" id="addBack">&#8592; Back</button>
     </div>
+    <div class="topnav-slot" data-nav=""></div>
     <h2 class="sec" id="formTitle">Add a book</h2>
     <div class="card">
       <div class="chiprow" id="modeChips" role="group" aria-label="What are you adding" style="padding:0 0 14px">
@@ -3351,6 +3348,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     <div class="row-links start" id="backupBackRow">
       <button type="button" class="btn ghost sm" id="backupBack">&#8592; Back</button>
     </div>
+    <div class="topnav-slot" data-nav=""></div>
     <h2 class="sec">Backup &amp; data</h2>
     <div id="storageStatus"></div>
 
@@ -3697,8 +3695,17 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     if (!field) return false;
     /* the text itself, exactly as typed, normalised for spacing/punctuation */
     if (field.n.indexOf(tok) !== -1) return true;
-    /* typed in Bengali letters: only Bengali text can match, nothing else */
-    if (HAS_BN.test(tok)) return false;
+    /* typed in Bengali letters: the Bengali text above, or the same word
+       transliterated, standing at the start of a word in a Latin title */
+    if (HAS_BN.test(tok)) {
+      var braw = toLatin(tok), bl = latinLoose(braw);
+      var bw = (field.lat || '').split(/[^a-z0-9]+/);
+      var br = (field.raw || field.lat || '').split(/[^a-z0-9]+/);
+      var j;
+      if (bl) for (j = 0; j < bw.length; j++) if (bw[j] && bw[j].indexOf(bl) === 0) return true;
+      if (braw) for (j = 0; j < br.length; j++) if (br[j] && br[j].indexOf(braw) === 0) return true;
+      return false;
+    }
     var raw = toLatin(tok);
     var lat = latinLoose(raw);
     if (!lat) return false;
@@ -4297,6 +4304,8 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     if (name === 'sub') renderSub();
     if (name !== 'sub' || ui.sub !== 'finished') renderStep(finQuoteStop);
     renderStep(navRemember);
+    renderStep(mountNavs);
+    renderStep(navScroll);
     paintScene();
   }
 
@@ -4521,6 +4530,38 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
   };
   var SEC_NAV = [['home', 'Home'], ['library', 'Library'], ['reading', 'Reading'], ['finished', 'Finished'], ['wish', 'To Buy']];
 
+  /* one row, on every page: eight entries, the page you are on marked */
+  var NAV_ITEMS = [
+    ['view:home', 'Home'], ['view:browse', 'Library'], ['view:books', 'All books'],
+    ['sub:reading', 'Reading'], ['sub:finished', 'Finished'], ['sub:wish', 'To Buy'],
+    ['sub:authors', 'Author'], ['sub:publishers', 'Publisher']
+  ];
+  function navHTML(current) {
+    return '<nav class="hb-nav topnav" aria-label="Sections">' + NAV_ITEMS.map(function (it) {
+      var on = it[0] === current;
+      var attr = it[0].indexOf('view:') === 0
+        ? 'data-view="' + it[0].slice(5) + '"'
+        : 'data-sub="' + it[0].slice(4) + '"';
+      return '<button type="button"' + (on ? ' class="on" aria-current="page"' : '') + ' ' + attr + '>' + it[1] + '</button>';
+    }).join('') + '</nav>';
+  }
+  function navScroll() {
+    $$('.topnav').forEach(function (n) {
+      var on = n.querySelector('.on');
+      if (!on) return;
+      var left = on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2;
+      n.scrollLeft = Math.max(0, left);
+    });
+  }
+  function mountNavs() {
+    $$('.topnav-slot[data-nav]').forEach(function (el) {
+      if (el.getAttribute('data-mounted') === '1') return;
+      el.innerHTML = navHTML(el.getAttribute('data-nav'));
+      el.setAttribute('data-mounted', '1');
+    });
+    navScroll();
+  }
+
   function secHeadHTML(kind) {
     var m = SEC_META[kind];
     var head = m.head.replace(/<i>(.*?)<\/i>/,
@@ -4548,7 +4589,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
           '<button type="button" class="hb-add" data-view="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add a Book</button>' +
           '<div class="hb-av" role="img" aria-label="Rajrup"></div>' +
         '</div>' +
-        '<nav class="hb-nav" aria-label="Sections">' + nav + '</nav>' +
+        navHTML(kind === 'wish' ? 'sub:wish' : 'sub:' + kind) +
       '</div>' +
       '<div class="hb-wrap">' +
         '<div class="fin-crumbs">' +
@@ -4682,7 +4723,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
           '<button type="button" class="hb-add" data-view="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add a Book</button>' +
           '<div class="hb-av" role="img" aria-label="Rajrup"></div>' +
         '</div>' +
-        '<nav class="tb-nav">' + nav + '</nav>' +
+        navHTML('sub:wish') +
       '</div>' +
       '<div class="tb-wrap">' +
         '<div class="tb-split">' +
@@ -5015,7 +5056,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
       q: ui.q, field: ui.field, read: 'all', letter: '', fic: '', lang: '', lentOnly: false, sort: 'title'
     });
     var sc = $('#searchCount');
-    if (sc) sc.innerHTML = '<b>' + bn(list.length) + '</b> books found';
+    if (sc) sc.innerHTML = '<b>' + bn(list.length) + '</b> ' + (list.length === 1 ? 'book found' : 'books found');
     BH.renderList(out, list, {
       limit: ui.limit,
       moreKey: 'search',
@@ -5189,7 +5230,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     var list = BH.filterBooks(opts);
 
     var filtering = ui.q || ui.bLetter || (ui.read || 'all') !== 'all';
-    $('#resCount').innerHTML = '<b>' + bn(list.length) + '</b> ' + (filtering ? 'books found' : (list.length === 1 ? 'book' : 'books'));
+    $('#resCount').innerHTML = '<b>' + bn(list.length) + '</b> ' + (filtering ? (list.length === 1 ? 'book found' : 'books found') : (list.length === 1 ? 'book' : 'books'));
     $('#resHint').textContent = '';
 
     /* author banner: who he owns, and a way to see only their books */
@@ -5297,6 +5338,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     var barW = function (n) { return total ? (n / total) * 100 : 0; };
 
     box.innerHTML =
+      navHTML('view:browse') +
       '<div class="lb-top">' +
         '<span class="lb-logo"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M12 7.5C10 5.8 6.8 5.4 4 6v12c2.8-.6 6-.2 8 1.5 2-1.7 5.2-2.1 8-1.5V6c-2.8-.6-6-.2-8 1.5z"/><path d="M12 7.5v12"/></svg></span>' +
         '<span class="lb-brand"><b>Rajrup\'s</b><i>Bookshelf</i></span>' +
@@ -7321,6 +7363,8 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
       if (!sub || sub === document.body || sub === document.documentElement) return;
       var kind = sub.getAttribute('data-sub');
       if (!kind) return;
+      /* already there: the row is a map, not a reload */
+      if (ui.view === 'sub' && ui.sub === kind && !sub.getAttribute('data-arg')) return;
       setSub(kind, sub.getAttribute('data-arg') || '');
     });
     var back = $('#subBack');
@@ -7348,6 +7392,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     document.addEventListener('click', function (e) {
       var dv = e.target.closest('[data-view]');
       if (!dv || dv === document.body || dv === document.documentElement || dv.closest('.tabbar')) return;
+      if (ui.view === dv.getAttribute('data-view')) return;
       setView(dv.getAttribute('data-view'));
     });
 
@@ -7687,6 +7732,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     var filled = 0;
     try { filled = fillMissingDetails(); } catch (e) {}
     try { renderAll(); } catch (e) {}
+    try { mountNavs(); } catch (e) {}
     if (filled) {
       try {
         toast('Filled in the author for ' + bn(filled) + (filled === 1 ? ' book' : ' books') + ' from the title list');
