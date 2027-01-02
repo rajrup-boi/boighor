@@ -3794,6 +3794,34 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     return score >= 0.8 ? best : '';
   }
 
+  /* Keep non-name details from a matched pasted author, such as editor or
+     translator credits. A Latin-only parenthetical immediately after the name
+     is a transliteration, so it is redundant once the canonical name is used. */
+  function authorWithCredits(pasted, canonical) {
+    var source = cleanOcr(pasted);
+    var name = String(canonical || '').trim();
+    if (!source || !name) return name;
+    var rest = '';
+    if (source.indexOf(name) === 0) {
+      rest = source.slice(name.length).trim();
+    } else {
+      /* The list can match a slightly different spelling. In that case the
+         prefix before a transliteration or an explicit credit is still the
+         matched name, so carry forward only what follows it. */
+      var boundary = source.search(/[\[(]/);
+      var credit = source.search(/(?:Edited\s+by|Translator\s*:|অনুবাদ\s*[:：]|সম্পাদনা\s*[:：]?|সম্পাদক\s*[:：]?)/i);
+      if (boundary < 0 || (credit >= 0 && credit < boundary)) boundary = credit;
+      if (boundary < 0) return name;
+      rest = source.slice(boundary).trim();
+    }
+    var paren = rest.match(/^\(\s*([^()]*)\s*\)/);
+    if (paren && /^[A-Za-z\u00C0-\u024F\u1E00-\u1EFF][A-Za-z\u00C0-\u024F\u1E00-\u1EFF\s.'’\-]*$/.test(paren[1].trim())) {
+      rest = rest.slice(paren[0].length).trim();
+    }
+    rest = rest.replace(/^[,;|]\s*/, '').trim();
+    return rest ? name + ', ' + rest : name;
+  }
+
   /* what one pasted row will actually become: the list's clean title, author
      and publisher where it can be recognised, otherwise what he pasted, and a
      flag when it is still doubtful */
@@ -3811,7 +3839,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       var agree = !author || (pastedAuthor && diceScore(sugNorm(pastedAuthor), sugNorm(meta.a)) >= 0.8);
       if (agree) {
         out.title = meta.l || title;
-        out.author = meta.a;
+        out.author = authorWithCredits(author, meta.a);
         var cat = categoryFor(meta);
         if (cat) out.fic = cat;
         var hit = publisherForLabel(meta.l);
