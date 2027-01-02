@@ -2016,7 +2016,10 @@ body[data-sub="finished"] main { padding: 0; max-width: 100%; }
 .fin-search { margin-top: 15px; }
 .fin-stage { margin-top: 22px; }
 .fin-stage .hb-arch { width: 86%; }
-.fin-quote { bottom: -8px; }
+/* his own Finished artwork, kept as its own WebP like the other screens */
+.fin-stage .hb-arch-img { background-image: url('art-finished.webp'); background-position: 50% 30%; }
+.fin-quote { bottom: -8px; width: 64%; max-width: 300px; }
+@media (max-width: 380px) { .fin-quote { width: 68%; max-width: 250px; } }
 .fin-stats { margin-top: 20px; }
 .fin-list { margin: 16px 0 0; display: grid; gap: 10px; }
 .fin-list .book { margin: 0; }
@@ -3389,16 +3392,69 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
       }
     } finally { navRestoring = false; }
   }
+  /* ---------------- which screen he was on ----------------
+     A reload, or the installed app opening fresh, must come back to the same
+     section instead of dropping him on Home. The screen is read back from the
+     history entry first, then the address, then the last screen the app wrote
+     down, so a cold start of the installed app keeps it too. */
+  var VIEWS = { home: 1, books: 1, add: 1, browse: 1, backup: 1, sub: 1 };
+
+  function navClean(st) {
+    if (!st || !VIEWS[st.v]) return null;
+    var v = st.v, sub = String(st.sub || ''), arg = String(st.subArg || '');
+    if (v === 'sub') {
+      if (!SUBS[sub]) { v = 'home'; sub = ''; arg = ''; }
+    } else { sub = ''; arg = ''; }
+    return { v: v, sub: sub, subArg: arg, sheet: 0 };
+  }
+
+  function navSavedView() {
+    try {
+      var raw = localStorage.getItem('boighor.view');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  function navRemember() {
+    try {
+      localStorage.setItem('boighor.view', JSON.stringify({
+        v: ui.view || 'home', sub: ui.sub || '', subArg: ui.subArg || ''
+      }));
+    } catch (e) {}
+  }
+
+  function navStartState() {
+    var fromHistory = navClean(history.state);
+    if (fromHistory) return fromHistory;
+    var hash = '';
+    try { hash = String(location.hash || '').replace(/^#/, '').replace(/-sheet$/, ''); } catch (e) {}
+    if (hash) {
+      var fromHash = navClean({ v: hash });
+      if (fromHash) return fromHash;
+    }
+    var fromSaved = navClean(navSavedView());
+    if (fromSaved) return fromSaved;
+    return { v: 'home', sub: '', subArg: '', sheet: 0 };
+  }
+
   function navStart() {
-    try { history.replaceState({ v: 'home', sub: '', subArg: '', sheet: 0, d: 0 }, '', '#home'); } catch (e) {}
+    var start = navStartState();
+    try {
+      history.replaceState({ v: start.v, sub: start.sub, subArg: start.subArg, sheet: 0, d: 0 },
+        '', '#' + start.v + (start.v === 'sub' ? '' : ''));
+    } catch (e) {}
     window.addEventListener('popstate', function (e) { navApply(e.state); });
+    return start;
   }
 
   function setViewCore(name) {
     if (name === 'search') name = 'home';
     ui.view = name;
     document.body.setAttribute('data-view', name);
-    document.body.setAttribute('data-sub', name === 'sub' ? (ui.sub || '') : '');
+    /* only a real section sets data-sub: an empty one would match the
+       [data-sub] click handler on every tap */
+    if (name === 'sub' && ui.sub) document.body.setAttribute('data-sub', ui.sub);
+    else document.body.removeAttribute('data-sub');
     $$('.view').forEach(function (v) { v.classList.toggle('on', v.id === 'view-' + name); });
     $$('.tabbar button').forEach(function (b) { b.classList.toggle('on', b.dataset.view === name); });
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -3410,6 +3466,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     if (name === 'home') renderQuick();
     if (name === 'sub') renderSub();
     if (name !== 'sub' || ui.sub !== 'finished') renderStep(finQuoteStop);
+    renderStep(navRemember);
     paintScene();
   }
 
@@ -5953,7 +6010,9 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     document.addEventListener('click', function (e) {
       var sub = e.target.closest('[data-sub]');
       if (!sub) return;
-      setSub(sub.getAttribute('data-sub'), sub.getAttribute('data-arg') || '');
+      var kind = sub.getAttribute('data-sub');
+      if (!kind) return;
+      setSub(kind, sub.getAttribute('data-arg') || '');
     });
     var back = $('#subBack');
     if (back) back.addEventListener('click', function () { navBack(); });
@@ -6247,7 +6306,8 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     /* a reload restores the old scroll position; Home always opens at the top
        so the headline and the search box are the first thing he sees */
     try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
-    navStart();
+    var startView = { v: 'home', sub: '', subArg: '' };
+    renderStep(function () { startView = navStart() || startView; });
     BH.load();
     /* the publisher index is a second file: fetched after the first paint */
     setTimeout(loadPublisherIndex, 1200);
@@ -6280,6 +6340,14 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
         var sw = $('#searchWrap');
         if (sw) sw.classList.remove('has');
         document.body.classList.remove('hb-searching');
+      }
+    });
+    /* open the section he left, not Home */
+    renderStep(function () {
+      if (startView.v && startView.v !== 'home') {
+        ui.sub = startView.sub || '';
+        ui.subArg = startView.subArg || '';
+        setViewCore(startView.v);
       }
     });
     renderStep(function () {
@@ -6392,7 +6460,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     ['finBack', function () { var b = document.getElementById('subBack'); if (b) b.click(); else go('home'); }],
     ['finStatBooks', function () { go('books'); }],
     ['finStatFinished', function () { sub('finished'); }],
-    ['finStatLent', function () { sub('lent'); }],
+    ['finStatLent', function () { go('books'); }],
     ['finStatWish', function () { sub('wish'); }]
   ];
   finPairs.forEach(function (p) {
