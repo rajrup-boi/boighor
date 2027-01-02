@@ -2156,6 +2156,14 @@ body[data-view="browse"] .tabbar button[data-view="add"] .ti svg { stroke: #fff;
   color: #fff; margin: 6px 0 0; letter-spacing: -.3px;
 }
 #libPage .lb-h1 .hb-script { color: #F5B942; padding: 0 2px; }
+.sec-split { display: grid; grid-template-columns: 55% 45%; gap: 12px; align-items: start; }
+.sec-split-text { min-width: 0; }
+.sec-artwrap { position: relative; }
+.sec-art {
+  width: 100%; aspect-ratio: .78; border-radius: 24px; border: 1px solid #E8C87A;
+  background-size: cover; background-position: 50% 24%;
+  box-shadow: 0 12px 26px rgba(124, 74, 33, .20);
+}
 #libPage .lb-nowrap { white-space: nowrap; }
 #libPage .lb-sub { margin: 5px 0 0; font-size: 10px; line-height: 1.4; color: #C4B5FD; }
 #libPage .lb-art {
@@ -4507,6 +4515,16 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     var m = SEC_META[kind];
     var head = m.head.replace(/<i>(.*?)<\/i>/,
       '<span class="hb-script sec-script">$1<svg class="hb-swash" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 13C52 3 150 2 197 11"/></svg></span>');
+    var headBlock = '<h1 class="fin-h1">' + head + '</h1>' +
+      '<p class="fin-sub">' + m.sub + '</p>';
+    if (kind === 'authors' || kind === 'publishers') {
+      headBlock = '<div class="sec-split">' +
+          '<div class="sec-split-text">' + headBlock + '</div>' +
+          '<div class="sec-artwrap"><div class="sec-art" role="img" aria-label="' +
+            (kind === 'authors' ? 'At the writing desk' : 'At the printing press') +
+            '" style="background-image:url(\'' + (kind === 'authors' ? 'art-author.webp' : 'art-publisher.webp') + '\')"></div></div>' +
+        '</div>';
+    }
     var nav = SEC_NAV.map(function (n) {
       var on = (n[0] === kind) || (kind === 'authors' && n[0] === 'authors') || (kind === 'publishers' && n[0] === 'publishers');
       if (n[0] === 'home') on = false;
@@ -4527,8 +4545,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
           '<button type="button" class="fin-back" id="secBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button>' +
           '<span class="fin-badge">' + m.badge + '</span>' +
         '</div>' +
-        '<h1 class="fin-h1">' + head + '</h1>' +
-        '<p class="fin-sub">' + m.sub + '</p>' +
+        headBlock +
         '<div class="hb-search" id="secSearchWrap">' +
           '<span class="mag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.6 16.6 21 21"/></svg></span>' +
           '<input id="secQ" type="search" autocomplete="off" spellcheck="false" placeholder="' + m.ph + '" aria-label="' + m.ph + '">' +
