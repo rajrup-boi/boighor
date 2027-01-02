@@ -3156,24 +3156,6 @@ setTimeout(function () {
 
         <div class="field">
           <label for="fNotes">Notes <span class="opt">(optional)</span></label>
-          <div class="two" id="wishExtraRow" style="display:none">
-            <div class="field">
-              <label for="fPrice">Price <span class="opt">(optional)</span></label>
-              <input id="fPrice" name="price" type="text" inputmode="numeric" placeholder="e.g. 499">
-            </div>
-            <div class="field">
-              <label for="fStore">Store <span class="opt">(optional)</span></label>
-              <input id="fStore" name="store" type="text" placeholder="e.g. College Street">
-            </div>
-          </div>
-          <div class="field" id="wishPriorityBlock" style="display:none">
-            <label>Priority</label>
-            <div class="chiprow" id="wishPrioChips" role="group" aria-label="Priority">
-              <button class="chip" data-prio="high" aria-pressed="false" type="button">High Priority</button>
-              <button class="chip" data-prio="medium" aria-pressed="false" type="button">Medium Priority</button>
-              <button class="chip" data-prio="low" aria-pressed="false" type="button">Low Priority</button>
-            </div>
-          </div>
           <textarea id="fNotes" name="notes" placeholder="Price, where you bought it, from whom…" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
         </div>
 
@@ -3502,12 +3484,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
       author: clampStr(raw.author, 200).trim(),
       publisher: clampStr(raw.publisher, 200).trim(),
       note: clampStr(raw.note, 500).trim(),
-      added: raw.added || nowISO(),
-      price: (raw.price === 0 || raw.price) ? String(raw.price).replace(/[^0-9.]/g, '') : '',
-      store: clampStr(raw.store, 120).trim(),
-      priority: (raw.priority === 'high' || raw.priority === 'medium' || raw.priority === 'low') ? raw.priority : '',
-      fic: (raw.fic === 'fiction' || raw.fic === 'nonfiction') ? raw.fic : '',
-      boughtOn: raw.boughtOn || ''
+      added: raw.added || nowISO()
     };
     if (!w.title) return null;
     return w;
@@ -3569,10 +3546,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
             return o;
           }),
           wishes: state.wishes.map(function (w) {
-            return {
-              id: w.id, title: w.title, author: w.author, publisher: w.publisher, note: w.note, added: w.added,
-              price: w.price || '', store: w.store || '', priority: w.priority || '', fic: w.fic || '', boughtOn: w.boughtOn || ''
-            };
+            return { id: w.id, title: w.title, author: w.author, publisher: w.publisher, note: w.note, added: w.added };
           })
         };
         localStorage.setItem(LS_KEY, JSON.stringify(payload));
@@ -4523,9 +4497,6 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
         '<button type="button" class="heart" data-wrem="' + esc(w.id) + '" aria-label="Remove from wishlist"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-9.4A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7.5 3C19.5 15.4 12 20 12 20z"/></svg></button>' +
         '<h3>' + esc(w.title) + '</h3>' +
         (w.author ? '<p class="au"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 7.5C10 5.8 6.8 5.4 4 6v12c2.8-.6 6-.2 8 1.5 2-1.7 5.2-2.1 8-1.5V6c-2.8-.6-6-.2-8 1.5z"/><path d="M12 7.5v12"/></svg>' + esc(w.author) + '</p>' : '') +
-        (pr ? '<span class="pill ' + pr[1] + '">' + pr[0] + '</span>' : '') +
-        (w.store ? '<p class="store"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>' + esc(w.store) + '</p>' : '') +
-        (tbPrice(w) ? '<p class="price">' + tbRupees(tbPrice(w)) + '</p>' : '') +
         '<button type="button" class="buy" data-wbought="' + esc(w.id) + '">' + TB_ICON_BAG + 'Mark as Bought</button>' +
       '</div></article>';
   }
@@ -4543,21 +4514,17 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
         var hay = (String(w.title || '') + ' ' + String(w.author || '')).toLowerCase();
         if (hay.indexOf(q) === -1) return false;
       }
-      if (chip === 'high') return w.priority === 'high';
-      if (chip === 'fiction') return w.fic === 'fiction';
-      if (chip === 'nonfiction') return w.fic === 'nonfiction';
       return true;
     });
     list = tbSortWishes(list, sort);
 
-    var total = S.wishes.reduce(function (n, w) { return n + tbPrice(w); }, 0);
     var nav = TB_NAV.map(function (n) {
       var attr = n[0] === 'home' ? 'data-view="home"' : (n[0] === 'library' ? 'data-view="browse"' : 'data-sub="' + n[0] + '"');
       return '<button type="button" class="' + (n[0] === 'wish' ? 'on' : '') + '" ' + attr + '>' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + n[2] + '</svg>' + n[1] + '</button>';
     }).join('');
 
-    var chips = [['all', 'All'], ['high', 'High Priority'], ['fiction', 'Fiction'], ['nonfiction', 'Non-Fiction']].map(function (c) {
+    var chips = [['all', 'All']].map(function (c) {
       return '<button type="button" class="tb-chip ' + (chip === c[0] ? 'on' : '') + '" data-wchip="' + c[0] + '">' + c[1] + '</button>';
     }).join('');
 
@@ -4592,7 +4559,6 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
         '</div>' +
         '<div class="tb-chips">' + chips + '</div>' +
         '<div class="tb-receipt">' +
-          '<div class="tb-rrow"><span class="ic" style="background:#F4E9FD"><svg viewBox="0 0 24 24" fill="none" stroke="#6D28D9" stroke-width="1.9" stroke-linecap="round"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg></span><span class="lb">Wishlist total</span><span class="vl">' + tbRupees(total) + '</span></div>' +
           '<div class="tb-rrow"><span class="ic" style="background:#FEF3C7"><svg viewBox="0 0 24 24" fill="none" stroke="#B45309" stroke-width="1.9" stroke-linejoin="round"><path d="M12 7.5C10 5.8 6.8 5.4 4 6v12c2.8-.6 6-.2 8 1.5 2-1.7 5.2-2.1 8-1.5V6c-2.8-.6-6-.2-8 1.5z"/><path d="M12 7.5v12"/></svg></span><span class="lb">Books waiting</span><span class="vl">' + bn(S.wishes.length) + '</span></div>' +
           '<div class="tb-rrow"><span class="ic" style="background:#DCFCE7"><svg viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4.5 4.5L19 7"/></svg></span><span class="lb">Bought this month</span><span class="vl">' + bn(tbBoughtThisMonth()) + '</span></div>' +
         '</div>' +
@@ -5388,12 +5354,6 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
   }
 
   /* ---------------- form ---------------- */
-  function syncPrioChips() {
-    [].forEach.call(document.querySelectorAll('#wishPrioChips .chip'), function (c) {
-      c.setAttribute('aria-pressed', String(c.getAttribute('data-prio') === (ui.formPrio || '')));
-    });
-  }
-
   function setMode(mode) {
     ui.mode = mode;
     $$('#modeChips .chip').forEach(function (c) {
@@ -5404,11 +5364,6 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
       var el = $(sel);
       if (el) el.style.display = wish ? 'none' : '';
     });
-    ['#wishExtraRow', '#wishPriorityBlock'].forEach(function (sel) {
-      var el = $(sel);
-      if (el) el.style.display = wish ? '' : 'none';
-    });
-    if (wish) { ui.formPrio = ui.formPrio || ''; syncPrioChips(); }
     $('#formTitle').textContent = wish ? 'Add to the wishlist'
       : (ui.editingId ? 'Edit book' : 'Add a book');
     $('#fNotes').placeholder = wish ? 'Why you want it, where you saw it, price…' : 'Price, where you bought it, from whom…';
@@ -5629,11 +5584,7 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
     var v = formValues();
     if (ui.mode === 'wish') {
       if (!v.title) { $('#fTitle').classList.add('bad'); $('#fTitle').focus(); toast('Enter the book title'); return; }
-      var w = BH.cleanWish({
-        title: v.title, author: v.author, publisher: v.publisher, note: v.notes,
-        price: ($('#fPrice') || {}).value || '', store: ($('#fStore') || {}).value || '',
-        priority: ui.formPrio || ''
-      });
+      var w = BH.cleanWish({ title: v.title, author: v.author, publisher: v.publisher, note: v.notes });
       S.wishes.push(w);
       BH.save();
       renderAll();
@@ -7143,13 +7094,6 @@ Shesher Kobita | Rabindranath Tagore | Visva-Bharati"></textarea>
 
     /* To Buy page controls + wishlist priority chips */
     document.addEventListener('click', function (e) {
-      var pc = e.target.closest ? e.target.closest('#wishPrioChips [data-prio]') : null;
-      if (pc) {
-        var pv = pc.getAttribute('data-prio');
-        ui.formPrio = (ui.formPrio === pv) ? '' : pv;
-        syncPrioChips();
-        return;
-      }
       var wc = e.target.closest ? e.target.closest('[data-wchip]') : null;
       if (wc) { ui.wishChip = wc.getAttribute('data-wchip') || 'all'; renderToBuy(); return; }
       var wr = e.target.closest ? e.target.closest('[data-wrem]') : null;
