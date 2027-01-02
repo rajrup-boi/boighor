@@ -3759,8 +3759,8 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     /* Latin Extended-B is where a bad scan's look-alike letters live (ǂ, ǭ);
        accents on names (García) must survive, so only that block goes */
     s = s.replace(/[\u0180-\u024F]/g, ' ');
-    try { s = s.replace(/[^\p{L}\p{M}\p{N}\s.,'\u2019\-\u2013\u2014:;()&\/]/gu, ' '); }
-    catch (e) { s = s.replace(/[^0-9A-Za-z\u00C0-\u017F\u0980-\u09FF\s.,'\u2019\-\u2013\u2014:;()&\/]/g, ' '); }
+    try { s = s.replace(/[^\p{L}\p{M}\p{N}\s.,'\u2019\-\u2013\u2014:;()&\/?!]/gu, ' '); }
+    catch (e) { s = s.replace(/[^0-9A-Za-z\u00C0-\u017F\u0980-\u09FF\s.,'\u2019\-\u2013\u2014:;()&\/?!]/g, ' '); }
     /* a digit wedged inside a Bengali word is scan noise, but a Bengali
        numeral belongs to the title ("২০০১: আ স্পেস ওডিসি"), so the letter on
        each side has to be a letter and not a digit itself */
@@ -3776,7 +3776,7 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
     if (/[\u0980-\u09FF][0-9\u09e6-\u09ef]/.test(s)) return true;
     if (/\s{2,}/.test(s)) return true;
     if (/[\u0180-\u024F]/.test(s)) return true;
-    try { if (/[^\p{L}\p{M}\p{N}\s.,'\u2019\-\u2013\u2014:;()&\/]/u.test(s)) return true; } catch (e) {}
+    try { if (/[^\p{L}\p{M}\p{N}\s.,'\u2019\-\u2013\u2014:;()&\/?!]/u.test(s)) return true; } catch (e) {}
     return false;
   }
 
