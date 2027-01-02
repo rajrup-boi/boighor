@@ -3675,7 +3675,18 @@ window.BOOK_SUGGEST = {"authors":["রবীন্দ্রনাথ ঠাক�
       if (ROWNO_LINE.test(l)) { skipped.push({ raw: l, why: 'rowno' }); continue; }
       var noCols = l.indexOf('\t') === -1 && l.indexOf('|') === -1 && l.indexOf('\u2014') === -1 &&
         !/\s{2,}/.test(l) && l.indexOf(',') === -1 && !rowNoPrefix(l);
-      if (noCols && lines.length) { lines[lines.length - 1] += ' ' + l; continue; }
+      if (noCols && lines.length) {
+        var nextRow = '';
+        for (var ni = li + 1; ni < raw.length; ni++) {
+          nextRow = raw[ni].replace(/\u00a0/g, ' ').trim();
+          if (nextRow) break;
+        }
+        if (nextRow && rowNoPrefix(nextRow)) {
+          skipped.push({ raw: l, why: 'section' });
+          continue;
+        }
+        lines[lines.length - 1] += ' ' + l; continue;
+      }
       lines.push(l);
     }
     var out = [];
